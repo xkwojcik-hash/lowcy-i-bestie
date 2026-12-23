@@ -265,15 +265,17 @@ const curP = S => S.players[S.turn % S.n];
 function steal(S, L) {
   const be = B[L.b];
   const hit = g => be.what.includes(g.t) || (be.what.includes('live') && g.live);
-  const has = q => S.players[q].got.filter(hit).length;
-  let victims = S.players.map((_, i) => i);
+  const who = q => (q === 'c' ? { got: S.cgot, m: S.players[0].m } : S.players[q]);
+  const has = q => who(q).got.filter(hit).length;
+  let victims = S.players.map((_, i) => i); if (S.mode === 'solo' && S.cgot) victims.push('c');
   if (be.take === 'most') { const mx = Math.max(...victims.map(has)); victims = mx > 0 ? [victims.find(q => has(q) === mx)] : []; }
   for (const q of victims) for (let k = 0; k < be.k; k++) {
-    const p = S.players[q], g = p.got, base = doneCount(p.m, g);
+    const p = who(q), g = p.got, base = doneCount(p.m, g);
     let i = -1, bestLoss = 1e9;
     g.forEach((x, j) => { if (!hit(x)) return; const loss = base - doneCount(p.m, g.filter((_, z) => z !== j)); if (loss < bestLoss) { bestLoss = loss; i = j; } });
     if (i >= 0) L.stolen.push({ p: q, g: g.splice(i, 1)[0] });
   }
+  if (S.mode === 'solo' && S.cgot) S.cien = doneCount(S.players[0].m, S.cgot);
 }
 function arrive(S, b) {
   const be = B[b], L = { b, stolen: [], put: [], born: 0, dmg: 0 };
@@ -311,7 +313,7 @@ function startTurn(S) {
       log(S, `🩸 ${B[L.b].n} ucieka. Rany: ${w} (życie ${S.life}/${S.lifeMax}).`); if (!S.players[0].bot) (S.notice = S.notice || []).push({ i: '🩸', h: S.life > 0 ? `${B[L.b].n} rani Cię i ucieka` : 'Przegrywasz walkę', t: S.life > 0 ? `Zabrakło ${w} ${w === 1 ? 'ciosu' : 'ciosów'}, więc tracisz ${w} życia. Zostało Ci ${S.life}/${S.lifeMax}. Bestia jeszcze wróci.` : 'Straciłeś całe życie.' });
       if (S.life <= 0) { finish(S); return; } continue; }
     if (L.born > lifeOf(S, L)) { steal(S, L); S.disc.push(...L.put.map(x => x.a)); S.lair.splice(i, 1); S.gone.push(L.b);
-      const mine = L.stolen.filter(x => x.p === 0).map(x => T[x.g.t].n); if (!S.players[0].bot) (S.notice = S.notice || []).push({ i: '🌫️', h: `${B[L.b].n} odchodzi`, t: mine.length ? `Nikt nie pokonał Bestii. Zabiera Ci: ${mine.join(', ')}. Te karty przepadają.` : 'Nikt nie pokonał Bestii, ale Tobie nic nie zabrała.' }); log(S, `🌫️ ${B[L.b].n} odchodzi${L.stolen.length ? ' i zabiera: ' + L.stolen.map(x => S.players[x.p].name + ' ' + T[x.g.t].n).join(', ') : ''}.`); }
+      const mine = L.stolen.filter(x => x.p === 0).map(x => T[x.g.t].n), cn = L.stolen.filter(x => x.p === 'c').map(x => T[x.g.t].n); if (!S.players[0].bot) (S.notice = S.notice || []).push({ i: '🌫️', h: `${B[L.b].n} odchodzi`, t: (mine.length ? `Nikt nie pokonał Bestii. Zabiera Ci: ${mine.join(', ')}. Te karty przepadają.` : 'Nikt nie pokonał Bestii, ale Tobie nic nie zabrała.') + (cn.length ? ` Cieniowi zabiera: ${cn.join(', ')}.` : S.mode === 'solo' ? ' Cieniowi też nic nie zabrała.' : '') }); log(S, `🌫️ ${B[L.b].n} odchodzi${L.stolen.length ? ' i zabiera: ' + L.stolen.map(x => (x.p === 'c' ? 'Cień' : S.players[x.p].name) + ' ' + T[x.g.t].n).join(', ') : ''}.`); }
   }
   if (S.mode === 'boss' && !S.over && S.turn > 0) {
     const sv = S.center.filter((c, i) => servOf(S).includes(c) && (S.cAge[i] ?? -9) <= S.turn - 2);
@@ -390,7 +392,7 @@ function doBeast(S, pi, idxs, li) {
   }
   if (hp(L) <= 0) {
     const pts = {}; for (const x of L.put) { S.players[x.p].bp++; pts[x.p] = (pts[x.p] || 0) + 1; S.disc.push(x.a); }
-    for (const s of L.stolen) S.players[s.p].got.push(s.g);
+    for (const s of L.stolen) (s.p === 'c' ? S.cgot : S.players[s.p].got).push(s.g);
     const back = L.stolen.filter(x => x.p === 0).map(x => T[x.g.t].n); if (back.length && !S.players[0].bot) (S.notice = S.notice || []).push({ i: '⚔️', h: `${be.n} pokonana!`, t: `Odzyskujesz: ${back.join(', ')}.` });
     S.lair.splice(li, 1); S.gone.push(L.b);
     const solo = L.put.every(x => x.p === L.put[0].p) ? L.put[0].p : -1;
@@ -406,7 +408,7 @@ function endTurn(S) {
     while (S.cAcc >= 1 && !S.over) {
       S.cAcc -= 1; const c = draw(S); if (!c) break;
       const m = S.players[0].m, n0 = need(m, S.cgot);
-      if (isTgt(c) && need(m, [...S.cgot, { t: c, live: false }]) < n0) { S.cgot.push({ t: c, live: false }); S.cien = doneCount(m, S.cgot); log(S, `🌘 Cień zdobywa: ${T[c].n} (${S.cien}/${total(m)}).`); }
+      if (isTgt(c) && !blocked(S).has(c) && need(m, [...S.cgot, { t: c, live: false }]) < n0) { S.cgot.push({ t: c, live: false }); S.cien = doneCount(m, S.cgot); log(S, `🌘 Cień zdobywa: ${T[c].n} (${S.cien}/${total(m)}).`); }
       else { S.disc.push(c); }
       if (need(m, S.cgot) === 0) { S.cwin = true; log(S, '🌘 Cień pierwszy wykonuje misję.'); return finish(S); }
     }
@@ -534,11 +536,11 @@ async function cloudInit() {
     if (!S) render();
   } catch (e) { console.log('chmura niedostępna', e && e.message); }
 }
-const DIFF = [[1, 'łatwy'], [1.5, 'normalny'], [2, 'trudny']];
+const DIFF = [[1.2, 'łatwy'], [1.8, 'normalny'], [2.5, 'trudny']];
 const CATN = { c: 'Cielesny', n: 'Nieumarły', z: 'Zasób' };
 let S = null, series = null, sel = [], focus = null, clearMode = false, hint = '', overlay = null, busy = false;
 let menu = LS.get('lowcy-menu', { mode: 'riv', bots: 2, diff: 18, games: 3 });
-if (!DIFF.some(([v]) => v === menu.diff)) menu.diff = 1.5;
+if (!DIFF.some(([v]) => v === menu.diff)) menu.diff = 1.8;
 if (!(menu.duel >= 1 && menu.duel <= 5)) menu.duel = 3;
 if (!menu.games) menu.games = 3;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -672,7 +674,7 @@ function rulesHTML() {
   <li><b>Walcz z Bestią:</b> dołóż do niej pasujące karty.</li></ul>
   <p>Na koniec ruchu uzupełniasz rękę do 4 kart. Jeśli dobierzesz cel, pokazujesz go, odkładasz i dobierasz dalej. Jeśli na środku nie ma żadnego celu, wykłada się 6 nowych kart.</p>
   <h3>Bestie</h3><p>Do talii trafia 5 losowych z 8 Bestii. Kiedy Bestia wyjdzie z talii, trafia do leża i chroni swoje cele, więc nikt ich nie zdobędzie. Gracze mają pełną rundę, żeby ją pokonać, sami albo wspólnie, dokładając pasujące karty. Dołożenie kart to pełny ruch. Za każdą dołożoną kartę dostajesz +1 pkt. Jeśli nikt jej nie pokona, Bestia zabiera graczom zdobyte karty (każda Bestia inne) i odchodzi. Najpierw bierze nadwyżkę, a karty potrzebne do misji dopiero wtedy, gdy nadwyżki brak. Przepadają wtedy zabrane karty i karty dołożone do walki.</p>
-  <h3>Koniec</h3><p>Kiedy ktoś wykona misję, runda jest dogrywana do końca. Sam na sam z Cieniem: Cień ma tę samą misję co Ty. Po Twojej turze odkrywa karty z talii (na łatwym 1, na normalnym 1 albo 2, na trudnym 2) i zatrzymuje te, które przybliżają go do misji. Partię wygrywa ten, kto pierwszy wykona misję. Pojedynek wygrywa ten, kto pierwszy zdobędzie wybraną liczbę wygranych partii. W grze sam na sam zamiast odrzucania jednej karty jest „Wymień stół”. Za tę grę dostajesz sprawności, a odznaki ról, łowów i trofea Bestii zdobywa się w trybach Turniej łowców i Pokonaj Bestię.</p>
+  <h3>Koniec</h3><p>Kiedy ktoś wykona misję, runda jest dogrywana do końca. Sam na sam z Cieniem: Cień ma tę samą misję co Ty. Po Twojej turze odkrywa karty z talii (średnio na turę: na łatwym 1,2 karty, na normalnym 1,8, na trudnym 2,5) i zatrzymuje te, które przybliżają go do misji. Bestie blokują swoje karty także Cieniowi, a odchodząc, zabierają łup również jemu. Partię wygrywa ten, kto pierwszy wykona misję. Pojedynek wygrywa ten, kto pierwszy zdobędzie wybraną liczbę wygranych partii. W grze sam na sam zamiast odrzucania jednej karty jest „Wymień stół”. Za tę grę dostajesz sprawności, a odznaki ról, łowów i trofea Bestii zdobywa się w trybach Turniej łowców i Pokonaj Bestię.</p>
   <h3>Seria</h3><p>Przed grą wybierasz liczbę partii. Misje losuje się w każdej partii od nowa, a ranking sumuje punkty. Wyniki skończonych serii zapisują się w historii na tym urządzeniu.</p>
   <h3>Szczegóły karty</h3><p>Stuknij dowolną kartę, a potem „Szczegóły karty”, żeby zobaczyć, czym ją zdobyć i komu się przyda.</p>
   <button class="big" id="close">Wracam</button></div></div>`;
@@ -724,7 +726,7 @@ function newSeries() {
   series = { mode: menu.mode, total: menu.mode === 'solo' ? menu.duel : menu.games, played: 0, results: [], names: [(menu.nick || '').trim() || 'Ty', ...['Borys', 'Ida', 'Rafał'].filter(x => x !== (menu.nick || '').trim())].slice(0, n), done: false, bots: menu.bots, diff: menu.diff, chal: !!menu.chal, boss: menu.boss || 'random', bossLvl: menu.bossLvl || 'normal' };
   startGame();
 }
-function startGame() { if (series.mode === 'solo' && !(series.diff <= 3)) series.diff = 1.5; series.usedRoles = series.usedRoles || []; S = newGame({ mode: series.mode, bots: series.bots, cienMax: series.diff, names: series.names, usedRoles: series.usedRoles, challenge: series.mode === 'riv' && series.chal, boss: series.boss && series.boss !== 'random' ? series.boss : null, bossLevel: series.bossLvl || 'normal' }); series.usedRoles.push(...S.players.map(p => p.rk)); if (series.usedRoles.length > Object.keys(ROLES).length - S.n) series.usedRoles = S.players.map(p => p.rk); sel = []; focus = null; clearMode = false; hint = ''; overlay = 'intro'; render(); runBots(); }
+function startGame() { if (series.mode === 'solo' && !(series.diff <= 3)) series.diff = 1.8; series.usedRoles = series.usedRoles || []; S = newGame({ mode: series.mode, bots: series.bots, cienMax: series.diff, names: series.names, usedRoles: series.usedRoles, challenge: series.mode === 'riv' && series.chal, boss: series.boss && series.boss !== 'random' ? series.boss : null, bossLevel: series.bossLvl || 'normal' }); series.usedRoles.push(...S.players.map(p => p.rk)); if (series.usedRoles.length > Object.keys(ROLES).length - S.n) series.usedRoles = S.players.map(p => p.rk); sel = []; focus = null; clearMode = false; hint = ''; overlay = 'intro'; render(); runBots(); }
 const isDuel = () => series && series.mode === 'solo';
 function duelScore() { const me = series.results.filter(g => g.winners.includes(0)).length; return { me, cien: series.results.length - me }; }
 function seriesOver() { if (isDuel()) { const d = duelScore(); return d.me >= series.total || d.cien >= series.total; } return series.played >= series.total; }
@@ -822,7 +824,7 @@ function awardBadges() {
       const d = duelScore(), won = d.me > d.cien;
       bd.duel.n = (bd.duel.n || 0) + 1; bd.duel[won ? 'me' : 'cien'] = (bd.duel[won ? 'me' : 'cien'] || 0) + 1;
       bd.duel.streak = won ? (bd.duel.streak || 0) + 1 : 0;
-      if (won) { tr('d' + series.total); if (series.total >= 3 && d.cien === 0) tr('clean'); if (series.diff === 2) tr('hard'); if (bd.duel.streak === 3) tr('streak'); }
+      if (won) { tr('d' + series.total); if (series.total >= 3 && d.cien === 0) tr('clean'); if (series.diff === 2.5) tr('hard'); if (bd.duel.streak === 3) tr('streak'); }
     }
     LS.set('lowcy-badges', bd); S.fresh = fresh; return;
   }
