@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Łowcy i Bestie</title>
+<meta name="claude:search" content="Karciana gra RPG na telefon: grasz przeciw botom albo solo przeciw Cieniowi, w seriach partii z rankingiem i zapisem wyników. Każdy ma tajną misję: pokonuje potwory, łapie je w sieć i zbiera zasoby, zagrywając pasujące karty akcji na karty ze środka, a Bestie pokonuje się razem. Ciemny, baśniowy stół z kartami.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#121a16;--felt:#1b2a22;--felt2:#223529;--ink:#f3ead7;--dim:#a99f88;--gold:#e3b54f;--c:#c0573a;--n:#8a63b8;--z:#3e9a5e;--a:#3c76a8;--beast:#2b1b0e;--paper:#f6eedb;--paperink:#2a241b;--ch:clamp(70px,calc((100vh - 92px)/2),140px)}
+@supports (height:100dvh){:root{--ch:clamp(70px,calc((100dvh - 92px)/2),140px)}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.35 'Alegreya Sans',system-ui,sans-serif;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+h1,h2,h3,.sc{font-family:'Alegreya SC',Georgia,serif;font-weight:800;margin:0}
+#app{height:100%;padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:radial-gradient(120% 90% at 60% 10%,var(--felt2),var(--bg) 75%)}
+.menu{height:100%;overflow:auto;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px;align-items:center;max-width:900px;margin:0 auto;padding:6px 10px}
+.menu h1{font-size:clamp(36px,7.4vw,58px);line-height:1;color:var(--gold);text-shadow:0 3px 0 #0006}
+.menu .lead{color:var(--dim);margin:.5em 0 0;max-width:34em}
+.fan{display:flex;margin:14px 0 22px;height:clamp(90px,26vh,130px)}
+.fan .card{width:clamp(64px,10vw,88px);height:100%;margin-right:-18px;box-shadow:0 6px 18px #0008}
+.fan .card:nth-child(1){transform:rotate(-12deg) translateY(10px)}.fan .card:nth-child(2){transform:rotate(-5deg)}.fan .card:nth-child(3){transform:rotate(2deg) translateY(-4px)}.fan .card:nth-child(4){transform:rotate(9deg) translateY(4px)}.fan .card:nth-child(5){transform:rotate(15deg) translateY(14px)}
+.opts{display:grid;gap:9px;background:#0003;border:1px solid #ffffff14;border-radius:16px;padding:12px}
+.opts .lbl{font-size:12.5px;color:var(--dim);margin-bottom:-3px}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+#nick{font:inherit;font-size:16px;color:var(--ink);background:#ffffff12;border:1px solid #ffffff22;border-radius:10px;padding:8px 12px;min-height:42px;width:100%}#nick:focus{outline:2px solid var(--gold)}
+.chip{background:#ffffff12;border-radius:999px;padding:7px 13px;min-height:38px}
+.chip.on{background:var(--ink);color:var(--bg);font-weight:700}
+.big{background:var(--gold);color:#241a06;border-radius:12px;padding:11px 16px;font-weight:700;font-size:17px;min-height:48px;text-align:left;box-shadow:0 3px 0 #8a6a22}
+.big small{display:block;font-weight:500;font-size:13px;opacity:.8}
+.ghost{background:#ffffff12;border-radius:12px;padding:10px 14px;min-height:44px;text-align:left}
+.card{position:relative;height:var(--ch);width:100%;border-radius:10px;background:var(--paper);color:var(--paperink);display:flex;flex-direction:column;align-items:center;overflow:hidden;border:2px solid #0000;box-shadow:0 2px 0 #0005;transition:transform .12s,box-shadow .12s;container-type:size}
+.card>span{flex:none;width:100%;text-align:center;overflow:hidden;white-space:nowrap}
+.card .cat{height:15cqh;font-size:10.5cqh;line-height:15cqh;font-weight:700;color:#fff}
+.card .art{flex:1 1 0;min-height:0;display:grid;place-items:center}
+.card .art b{display:grid;place-items:center;height:min(88%,92cqw);aspect-ratio:1;border-radius:50%;font-size:min(27cqh,40cqw);line-height:1;font-weight:400}
+.card .nm{height:14cqh;font-family:'Alegreya SC',serif;font-weight:800;font-size:min(12cqh,15cqw);line-height:14cqh;text-overflow:ellipsis;padding:0 3px}
+.card .ft{height:14cqh;font-size:min(10cqh,12cqw);line-height:13cqh;color:#6d6252;margin-bottom:2cqh}
+.card .ft .e{font-size:min(9cqh,11cqw)}
+.k-c .cat{background:var(--c)}.k-c .art b{background:radial-gradient(#f4d5c6,#e6b29b)}
+.k-n .cat{background:var(--n)}.k-n .art b{background:radial-gradient(#e4d6f3,#c3aee0)}
+.k-z .cat{background:var(--z)}.k-z .art b{background:radial-gradient(#d8f0dc,#a9d7b3)}
+.k-a{background:#e6eef5}.k-a .cat{background:var(--a)}.k-a .art b{background:radial-gradient(#ffffff,#cddff0)}
+.k-b{background:linear-gradient(#3a2512,var(--beast));color:var(--gold);border-color:var(--gold);box-shadow:0 0 14px #e3b54f77}.k-b .cat{background:#8a5a14}.k-b .art b{background:radial-gradient(#5b3a17,#2b1b0e)}.k-b .ft{color:#e8d6ac}
+.ico{width:1.15em;height:1.15em;vertical-align:-.2em;display:inline-block}.card .art b .ico{width:1.3em;height:1.3em}
+.pips{display:inline-flex;gap:1.5cqh;vertical-align:middle}.pips i{width:6cqh;height:6cqh;border-radius:50%;background:#0003}.pips i.on{background:currentColor}
+.k-b .pips i{background:#ffffff30}.k-b .pips i.on{background:var(--gold)}
+.card.sel{border-color:var(--gold);transform:translateY(-6px);box-shadow:0 8px 16px #0008}
+.card.fit{border-color:#5fd07f;box-shadow:0 0 0 2px #5fd07f55}
+.card.focus{outline:2px dashed #ffffffaa;outline-offset:2px}
+.card.lock{filter:grayscale(.8) brightness(.7)}
+.card .lockt{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);font-size:10.5px;background:var(--beast);color:var(--gold);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.slot{height:var(--ch);border-radius:10px;border:2px dashed #ffffff1f;display:grid;place-items:center;color:#ffffff33;font-size:12px;text-align:center;padding:4px}
+.lairslot{display:grid;gap:4px;height:var(--ch)}
+.lairslot.two .card{height:calc((var(--ch) - (var(--n) - 1)*4px)/var(--n))}.lairslot.many .card .cat{font-size:max(20cqh,9px)}.lairslot.many .card .nm{font-size:max(22cqh,10px);line-height:1}
+.lairslot.two .card .art,.lairslot.two .card .ft{display:none}.lairslot.two .card .cat{height:30cqh;line-height:30cqh;font-size:20cqh}.lairslot.two .card .nm{flex:1;height:auto;display:grid;place-items:center;white-space:normal;line-height:1.05;font-size:22cqh}
+.game{height:100%;display:grid;grid-template-columns:clamp(150px,21vw,200px) minmax(0,1fr);gap:9px}.game>.side{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.side{display:flex;flex-direction:column;gap:6px;min-height:0}
+.mission{background:var(--paper);color:var(--paperink);border-radius:10px;padding:6px 9px 7px;box-shadow:0 2px 0 #0005}
+.mission .sc{font-size:16px;line-height:1.1}
+.mission .tag{font-size:11px;color:#7a6e5c}
+.mission .el{display:flex;justify-content:space-between;gap:4px;font-size:12.5px;border-top:1px solid #0001;padding-top:2px;margin-top:2px}
+.mission .mi{font-size:10px;white-space:nowrap}.mission .el.ok{color:#2f7a45;font-weight:700}
+.mission .pts{font-size:12px;color:#6b6152;margin-top:3px}
+.mission .warn{font-size:12px;color:#a33;font-weight:700}
+.players{display:grid;gap:3px;font-size:13px}
+.pl{display:flex;justify-content:space-between;gap:4px;background:#ffffff10;border-radius:7px;padding:3px 7px;border:1px solid #0000}
+.pl.hpbar{position:relative;overflow:hidden}.pl.hpbar span{position:relative;z-index:1}.pl.hpbar i{position:absolute;left:0;top:0;bottom:0;background:#b8433a66;transition:width .6s ease}.pl.hpbar.me i{background:#3f8f5a77}
+.pl.cur{border-color:var(--gold);background:#e3b54f22}
+.logbox{flex:1;min-height:30px;overflow:auto;font-size:12px;color:var(--dim);background:#0000002e;border-radius:8px;padding:4px 7px}
+.logbox div:last-child{color:var(--ink)}
+.main{display:grid;grid-template-rows:auto auto 1fr auto;gap:5px;min-height:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--dim)}
+.top b{color:var(--ink)}
+.center{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) minmax(0,1.05fr);gap:6px;align-items:end}
+.hint{font-size:12.5px;color:var(--gold);align-self:end;min-height:1.3em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hand{display:grid;grid-template-columns:var(--gl,repeat(6,minmax(0,1fr)) minmax(0,1.05fr));gap:6px;align-items:end}.hand .acts{grid-column:var(--ac,5/-1)}
+.card.serv{box-shadow:0 0 0 2px #c0392b,0 0 12px #c0392b88}.servt{position:absolute;left:6%;right:6%;top:46%;background:#7a1f1fdd;color:#fff;border-radius:6px;font-size:max(9px,7cqh);text-align:center;padding:1px 0}
+.equip .el b{font-weight:700}.eqb{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.eqb .btn{flex:1 1 auto;padding:5px 6px;font-size:12px;min-height:30px}.equip .btn{background:#2b2a2414;color:#2b2a24;border:1px solid #2b2a2433}.equip .btn:disabled{opacity:.4}
+.acts{display:grid;gap:5px;height:var(--ch);grid-template-rows:repeat(3,1fr);margin-left:6px}.acts.a4{grid-template-rows:repeat(4,1fr)}
+.btn{background:#ffffff16;border-radius:9px;padding:4px 8px;font-size:13px;line-height:1.1}
+.btn.go{background:var(--gold);color:#241a06;font-weight:700}
+.btn:disabled{opacity:.33}
+.overlay{position:fixed;inset:0;background:#000b;display:grid;place-items:center;z-index:5;padding:12px}
+.panel{background:var(--felt);border:2px solid var(--gold);border-radius:16px;padding:14px 18px;max-width:680px;width:100%;max-height:100%;overflow:auto;box-shadow:0 20px 60px #000a}
+.panel h2{color:var(--gold);font-size:clamp(24px,4.5vw,32px);line-height:1.05}
+.panel p{margin:.5em 0}
+.detail{display:grid;grid-template-columns:clamp(90px,16vw,130px) minmax(0,1fr);gap:16px;align-items:start}
+.detail .card{--ch:clamp(130px,42vh,180px)}.fan .card{--ch:clamp(90px,26vh,130px)}
+.detail dl{margin:.4em 0;display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:14.5px}
+.detail dt{color:var(--dim)}.detail dd{margin:0}
+.res{display:grid;gap:5px;margin:10px 0}
+.res div{display:flex;justify-content:space-between;gap:8px;background:#ffffff10;border-radius:8px;padding:5px 9px}
+.res .w{outline:2px solid var(--gold)}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:8px;margin:12px 0 6px;text-align:center}
+.podium div{background:#ffffff12;border-radius:10px 10px 0 0;padding:4px;font-size:13px}
+.podium .p1{min-height:118px;background:#e3b54f33;border:1px solid var(--gold)}.podium .p2{min-height:98px}.podium .p3{min-height:80px}.podium div{display:flex;flex-direction:column;justify-content:flex-end;line-height:1.15}.podium b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.podium b{display:block;font-family:'Alegreya SC',serif;font-size:18px}
+.rules{font-size:14.5px}
+.rules h3{color:var(--gold);margin:.8em 0 .2em;font-size:17px}
+.rules p,.rules li{margin:.2em 0}
+.hist{display:grid;gap:5px;margin:8px 0;font-size:14px}
+.hist div{background:#ffffff10;border-radius:8px;padding:6px 9px}
+@media (orientation:portrait) and (max-width:700px){
+:root{--cw:calc((100vw - 34px)/4);--ch:clamp(70px,min(calc(var(--cw)*1.32),calc((100dvh - 300px)/3)),150px)}
+.menu{grid-template-columns:1fr;align-content:start;gap:12px}
+.game{grid-template-columns:1fr;grid-template-rows:auto auto;gap:6px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;align-content:start}
+.mission.many{display:grid;grid-template-columns:1fr 1fr;column-gap:10px}.mission.many>.sc,.mission.many>.pts,.mission.many>.warn,.mission.many>.tag{grid-column:1/-1}.mission.many .el .mi{display:none}
+.side{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:6px;align-items:start}
+.mission{padding:5px 8px}.mission .tag{display:none}.mission .sc{font-size:15px}.mission .el{font-size:12px}.mission .pts,.mission .warn{font-size:11.5px}
+.players{font-size:12px;gap:2px}.pl{padding:2px 6px}
+.logbox{grid-column:1/-1;flex:none;height:1.6em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:2px 7px}
+.logbox div{display:none}.logbox div:last-child{display:block;overflow:hidden;text-overflow:ellipsis}
+.main{grid-template-rows:auto auto auto auto;align-content:start;gap:6px}
+.top{font-size:12px;align-items:flex-start}.top .row{flex-wrap:nowrap;flex:none}.top .chip{min-height:32px;padding:4px 10px}
+.center{grid-template-columns:repeat(4,minmax(0,1fr))}
+.center>.lairslot,.center>.slot:last-child{grid-column:span 2}
+.lairslot{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lairslot.two .card{height:var(--ch)}
+.lairslot.two:not(.many) .card .art{display:grid}.lairslot.two:not(.many) .card .ft{display:block}.lairslot.two:not(.many) .card .cat{height:15cqh;font-size:10.5cqh;line-height:15cqh}.lairslot.two:not(.many) .card .nm{flex:none;height:14cqh;display:block;white-space:nowrap;font-size:min(12cqh,15cqw);line-height:14cqh}
+.lairslot.many .card{height:calc((var(--ch) - (var(--r) - 1)*4px)/var(--r))}
+.hand{grid-template-columns:var(--gp,repeat(4,minmax(0,1fr)))}
+.hand .acts{grid-column:1/-1;height:auto;grid-template-rows:none;grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
+.hand .acts .btn{min-height:42px}
+.hand .acts.a4{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none}
+.hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;margin:6px 0 10px}
+.badges>div{display:flex;gap:8px;align-items:center;background:#ffffff10;border-radius:10px;padding:6px 9px}.badges .lock{opacity:.45}
+.badges .bi{font-size:24px;width:30px;text-align:center}.badges .bi .ico{width:28px;height:28px}.badges small{display:block;color:var(--dim);font-size:12px}
+.row.wrap{flex-wrap:wrap}.fresh{background:#e3b54f22;border:1px solid var(--gold);border-radius:10px;padding:8px 10px;margin:8px 0}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes popIn{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes cardIn{0%{opacity:0;transform:rotateY(80deg) scale(.9)}100%{opacity:1;transform:none}}
+.overlay{animation:fadeIn .45s ease-out both}.overlay .panel{animation:popIn .55s cubic-bezier(.2,.8,.2,1) both}
+.card.new{animation:cardIn .6s ease-out both}.overlay.still,.overlay.still .panel{animation:none}
+.loot>div{display:flex;justify-content:space-between;align-items:center;gap:8px}.loot small{opacity:.75}
+@media (prefers-reduced-motion:reduce){.card{transition:none}.overlay,.overlay .panel,.card.new{animation:none}}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Łowcy i Bestie">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ===== Silnik gry (bez DOM) =====
+const T = {
+  goblin: { n: 'Goblin', i: '<svg class="ico" viewBox="0 0 64 64"><path d="M4 22 L20 30 L18 40 Z M60 22 L44 30 L46 40 Z" fill="#5f9c45"/><ellipse cx="32" cy="36" rx="16" ry="18" fill="#76b852"/><path d="M20 30 Q26 26 30 31 M44 30 Q38 26 34 31" stroke="#2e4a1f" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="25" cy="34" rx="4" ry="3.2" fill="#f5d33b"/><ellipse cx="39" cy="34" rx="4" ry="3.2" fill="#f5d33b"/><rect x="24.2" y="31.5" width="1.6" height="5" fill="#222"/><rect x="38.2" y="31.5" width="1.6" height="5" fill="#222"/><path d="M30 37 Q32 44 34 37" fill="#5f9c45"/><path d="M22 45 Q32 53 42 45 Q32 49 22 45 Z" fill="#3b2a1a"/><path d="M26 46.5 L27.5 49 L29 47.3 Z M35 47.3 L36.5 49 L38 46.5 Z" fill="#fff"/></svg>', s: 1, k: 'c', c: 12 },
+  wilk: { n: 'Wilk', i: '🐺', s: 1, k: 'c', c: 10 },
+  ork: { n: 'Ork', i: '<svg class="ico" viewBox="0 0 64 64"><path d="M10 26 L18 30 L17 38 Z M54 26 L46 30 L47 38 Z" fill="#4c6b2f"/><path d="M16 22 Q32 10 48 22 L50 42 Q46 56 32 57 Q18 56 14 42 Z" fill="#5d8238"/><path d="M17 27 L30 31 M47 27 L34 31" stroke="#24331a" stroke-width="5" stroke-linecap="round"/><circle cx="25" cy="34" r="2.6" fill="#e0402a"/><circle cx="39" cy="34" r="2.6" fill="#e0402a"/><path d="M28 39 L32 42 L36 39" stroke="#3a5222" stroke-width="2" fill="none"/><path d="M20 47 Q32 44 44 47 L44 50 Q32 53 20 50 Z" fill="#2a1d12"/><path d="M23 49 L25 40 L28 48 Z M41 49 L39 40 L36 48 Z" fill="#f4ecd8"/></svg>', s: 2, k: 'c', c: 6 },
+  troll: { n: 'Troll', i: '🧌', s: 2, k: 'c', c: 4 },
+  szkielet: { n: 'Szkielet', i: '💀', s: 1, k: 'n', c: 8 },
+  upior: { n: 'Upiór', i: '<svg class="ico" viewBox="0 0 64 64"><path d="M32 4 Q52 8 54 34 Q56 50 60 60 L4 60 Q8 50 10 34 Q12 8 32 4 Z" fill="#3a3352"/><ellipse cx="32" cy="32" rx="13" ry="16" fill="#d8d3e6"/><path d="M19 26 Q32 14 45 26 Q38 20 32 21 Q26 20 19 26 Z" fill="#3a3352"/><path d="M22 30 L29 32 L23 35 Z M42 30 L35 32 L41 35 Z" fill="#c4161c"/><path d="M26 41 Q32 45 38 41" stroke="#5a2030" stroke-width="2" fill="none"/><path d="M28 42 L29 46.5 L30.5 42.6 Z M33.5 42.6 L35 46.5 L36 42 Z" fill="#fff"/><path d="M14 60 L24 46 L32 54 L40 46 L50 60 Z" fill="#2a2540"/></svg>', s: 2, k: 'n', c: 5 },
+  ziola: { n: 'Zioła', i: '🌿', s: 1, k: 'z', c: 11 },
+  diament: { n: 'Diament', i: '💎', s: 1, k: 'z', c: 8 },
+  zloto: { n: 'Złoto', i: '🪙', s: 1, k: 'z', c: 6 },
+};
+const A = {
+  miecz: { n: 'Miecz', i: '🗡️', c: 12, f: ['goblin', 'ork', 'szkielet', 'troll'] },
+  luk: { n: 'Łuk', i: '🏹', c: 10, f: ['wilk', 'goblin', 'ork'] },
+  czar: { n: 'Czar', i: '✨', c: 10, f: ['upior', 'szkielet'] },
+  siec: { n: 'Sieć', i: '🕸️', c: 6, f: ['goblin', 'wilk', 'ork', 'troll'] },
+  sierp: { n: 'Sierp', i: '<svg class="ico" viewBox="0 0 64 64"><path d="M30 8 C48 6 60 22 54 38 C50 48 40 52 30 50 C42 46 48 36 46 26 C44 16 36 12 30 8 Z" fill="#d7dde4" stroke="#6b7682" stroke-width="2.5" stroke-linejoin="round"/><path d="M33 12 C42 14 46 22 45 30" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"/><path d="M30 50 L18 58" stroke="#5a3a1e" stroke-width="3" stroke-linecap="round"/><path d="M19 57 L7 62" stroke="#8a5a2b" stroke-width="7" stroke-linecap="round"/></svg>', c: 8, f: ['ziola'] },
+  kilof: { n: 'Kilof', i: '⛏️', c: 8, f: ['diament', 'zloto'] },
+};
+const B = {
+  wilkolak: { n: 'Srebrny Wilkołak', i: '<svg class="ico" viewBox="0 0 64 64"><circle cx="44" cy="17" r="13" fill="#f3ecc8"/><circle cx="40" cy="13" r="2.5" fill="#d9cfa0"/><circle cx="49" cy="21" r="2" fill="#d9cfa0"/><path d="M12 8 L22 24 L18 26 Z" fill="#9aa4ae"/><path d="M44 30 L46 22 L38 28 Z" fill="#9aa4ae"/><path d="M12 8 L24 22 C30 20 36 22 44 26 L42 34 C50 38 56 44 58 50 C52 52 46 50 40 52 L36 60 C30 58 26 56 22 60 C18 56 14 52 10 48 C10 40 12 32 14 26 Z" fill="#c4ccd4" stroke="#5c6670" stroke-width="2" stroke-linejoin="round"/><path d="M18 28 L14 40 M22 36 L18 48" stroke="#8a949e" stroke-width="2" stroke-linecap="round"/><path d="M30 34 L38 32 L34 37 Z" fill="#e8402a"/><path d="M58 50 C54 54 48 54 44 52" stroke="#2b2f36" stroke-width="2" fill="none"/><path d="M47 53 L48 57 L50 53 M52 52 L53 56 L55 51" fill="#fff" stroke="#2b2f36" stroke-width="1"/><circle cx="57" cy="49" r="2" fill="#2b2f36"/></svg>', s: 3, by: ['luk', 'miecz'], bl: ['wilk'], take: 'each', what: ['wilk'], k: 1, txt: 'Każdy oddaje mu 1 wilka.' },
+  duch: { n: 'Czarny Duch', i: '👁️', s: 3, by: ['czar'], bl: ['szkielet', 'upior'], take: 'each', what: ['szkielet', 'upior'], k: 1, txt: 'Każdy oddaje mu 1 szkieleta lub upiora.' },
+  wiedzma: { n: 'Wiedźma z Moczarów', i: '🧙', s: 3, by: ['czar', 'miecz'], bl: ['ziola'], take: 'each', what: ['ziola'], k: 2, txt: 'Każdy oddaje jej 2 zioła.' },
+  krol: { n: 'Król Goblinów', i: '👑', s: 3, by: ['miecz', 'luk', 'siec'], bl: ['goblin', 'ork'], take: 'most', what: ['goblin', 'ork'], k: 2, txt: 'Kto ma najwięcej goblinów i orków, oddaje mu 2.' },
+  lowca: { n: 'Kłusownik Cieni', i: '<svg class="ico" viewBox="0 0 64 64"><path d="M32 4 C18 6 12 20 12 34 L10 46 L54 46 L52 34 C52 20 46 6 32 4 Z" fill="#2a2433" stroke="#120f18" stroke-width="2"/><path d="M32 14 C24 15 20 24 20 32 L44 32 C44 24 40 15 32 14 Z" fill="#0b0910"/><path d="M24 26 L30 28 L24 29 Z M40 26 L34 28 L40 29 Z" fill="#ffd23a"/><path d="M8 50 Q32 64 56 50" fill="none" stroke="#8a929c" stroke-width="4" stroke-linecap="round"/><path d="M10 50 L14 44 L18 51 L22 45 L26 52 L30 46 L34 52 L38 46 L42 52 L46 45 L50 51 L54 44 L56 50" fill="none" stroke="#c9d0d8" stroke-width="2.5" stroke-linejoin="round"/><circle cx="32" cy="56" r="3" fill="#5b636c"/></svg>', s: 3, by: ['luk', 'miecz'], bl: ['troll'], take: 'each', what: ['live'], k: 1, txt: 'Każdy oddaje mu 1 żywego potwora.' },
+  golem: { n: 'Kamienny Golem', i: '🗿', s: 4, by: ['kilof', 'miecz'], bl: ['zloto'], take: 'each', what: ['ziola', 'diament', 'zloto'], k: 1, txt: 'Każdy oddaje mu 1 zasób.' },
+  pajak: { n: 'Królowa Pająków', i: '🕷️', s: 3, by: ['miecz', 'sierp'], bl: ['goblin', 'wilk'], take: 'each', what: ['goblin', 'wilk', 'ork', 'troll'], k: 1, txt: 'Każdy oddaje jej 1 cielesnego potwora.' },
+  smoczyca: { n: 'Smoczyca Żagiew', i: '🐉', s: 4, by: ['miecz', 'czar'], bl: ['diament', 'zloto'], take: 'each', what: ['diament', 'zloto'], k: 1, txt: 'Każdy oddaje jej 1 diament lub złoto.' },
+};
+const CAT = { cielesne: ['goblin', 'wilk', 'ork', 'troll'], nieumarle: ['szkielet', 'upior'], zasoby: ['ziola', 'diament', 'zloto'] };
+const MONS = ['goblin', 'wilk', 'ork', 'troll', 'szkielet', 'upior'];
+const LABEL = { cielesne: 'dowolne cielesne', nieumarle: 'dowolne nieumarłe', zasoby: 'dowolne zasoby', any: 'dowolne potwory', zywy: 'żywe (Sieć)' };
+const ROLES = {
+  'Łowca wilków': { wilk: 3, cielesne: 3 }, 'Pogromca orków': { ork: 2, cielesne: 4 }, 'Pogromca trolli': { troll: 1, ork: 1, cielesne: 4 },
+  'Strażnik': { upior: 1, szkielet: 2, any: 3 }, 'Egzorcysta': { nieumarle: 4, any: 2 }, 'Treser': { zywy: 3, any: 3 },
+  'Zielarka': { ziola: 2, zasoby: 3, cielesne: 1 }, 'Górnik': { diament: 1, zasoby: 4, cielesne: 1 }, 'Alchemik': { ziola: 1, diament: 1, zasoby: 3, cielesne: 1 },
+  'Kupiec': { zloto: 1, zasoby: 4, cielesne: 1 }, 'Łowca goblinów': { goblin: 4, cielesne: 2 }, 'Myśliwy': { wilk: 3, ork: 1, ziola: 1, diament: 1 },
+  'Łowca wilków#2': { wilk: 3, any: 3 }, 'Zielarka#2': { ziola: 3, zasoby: 1, cielesne: 2 }, 'Górnik#2': { diament: 2, zasoby: 3, cielesne: 1 },
+  'Strażnik#2': { szkielet: 2, troll: 1, any: 3 }, 'Egzorcysta#2': { upior: 1, nieumarle: 2, any: 3 }, 'Treser#2': { zywy: 2, wilk: 1, cielesne: 3 },
+  'Najemnik': { goblin: 1, wilk: 1, ork: 1, troll: 1, szkielet: 1, any: 1 }, 'Skarbnik': { zloto: 2, zasoby: 2, cielesne: 2 },
+  'Kłusownik': { zywy: 3, zasoby: 3 }, 'Wędrowiec': { troll: 1, upior: 1, nieumarle: 1, zasoby: 3 },
+  'Grabarz': { szkielet: 2, nieumarle: 2, zasoby: 1, cielesne: 1 }, 'Łowca nagród': { goblin: 2, ork: 1, troll: 1, any: 2 },
+};
+const roleName = k => k.split('#')[0];
+const HAND = 4, CENTER = 6;
+const CHAL = { goblin: { n: 'najwięcej goblinów', f: g => g.t === 'goblin' }, wilk: { n: 'najwięcej wilków', f: g => g.t === 'wilk' }, nieumarle: { n: 'najwięcej nieumarłych', f: g => g.t === 'szkielet' || g.t === 'upior' }, ziola: { n: 'najwięcej ziół', f: g => g.t === 'ziola' }, kruszec: { n: 'najwięcej diamentów i złota', f: g => g.t === 'diament' || g.t === 'zloto' }, zywe: { n: 'najwięcej żywych potworów', f: g => g.live }, silne: { n: 'najwięcej orków i trolli', f: g => g.t === 'ork' || g.t === 'troll' } };
+const COLL = { goblin: { n: 'Pogromca goblinów', d: '5 goblinów w jednej partii', min: 5, f: g => g.t === 'goblin' }, wilk: { n: 'Pogromca wilków', d: '4 wilki w jednej partii', min: 4, f: g => g.t === 'wilk' }, ork: { n: 'Pogromca orków', d: '3 orki w jednej partii', min: 3, f: g => g.t === 'ork' }, troll: { n: 'Pogromca trolli', d: '2 trolle w jednej partii', min: 2, f: g => g.t === 'troll' }, szkielet: { n: 'Pogromca szkieletów', d: '4 szkielety w jednej partii', min: 4, f: g => g.t === 'szkielet' }, upior: { n: 'Pogromca upiorów', d: '2 upiory w jednej partii', min: 2, f: g => g.t === 'upior' }, ziola: { n: 'Zbieracz ziół', d: '5 ziół w jednej partii', min: 5, f: g => g.t === 'ziola' }, diament: { n: 'Zbieracz diamentów', d: '4 diamenty w jednej partii', min: 4, f: g => g.t === 'diament' }, zloto: { n: 'Zbieracz złota', d: '3 złota w jednej partii', min: 3, f: g => g.t === 'zloto' }, zywe: { n: 'Treser bestii', d: '3 żywe potwory w jednej partii', min: 3, f: g => g.live } };
+const BOSS_GAP = 3;
+const BOSS_LIFE = { wilkolak: 2, lowca: 2, wiedzma: 2, krol: 2, pajak: 2, golem: 3, smoczyca: 3, duch: 3 };
+const BOSS_HP = { wilkolak: 25, lowca: 16, wiedzma: 15, krol: 15, pajak: 11, golem: 13, smoczyca: 20, duch: 5 };
+const BOSS_NEED = { duch: 2 };
+const BOSS_LVL = { easy: 22, normal: 17, hard: 12 };
+const BOSS_SERV = { wilkolak: ['wilk'], duch: ['szkielet', 'upior'], wiedzma: ['szkielet', 'wilk'], krol: ['goblin', 'ork'], lowca: ['troll', 'wilk'], golem: ['troll', 'ork'], pajak: ['goblin', 'wilk'], smoczyca: ['ork', 'troll'] };
+const BOSS_HAND = 5, BOSS_CARDS = 6, BUY_COST = 2;
+const servOf = S => (S.mode === 'boss' ? (globalThis.SERV_OVR || BOSS_SERV)[S.boss] : []);
+const handOf = S => (S.mode === 'boss' ? (globalThis.HAND_OVR || BOSS_HAND) : HAND);
+const isTreasure = t => t === 'diament' || t === 'zloto';
+const hp = L => (L.need || B[L.b].s) - L.put.length - (L.dmg || 0);
+const needOf = L => L.need || B[L.b].s;
+const lifeOf = (S, L) => (S.mode === 'boss' ? bossLife(L.b) : S.n);
+const bossLife = b => (globalThis.LIFE_OVR && globalThis.LIFE_OVR[b]) || BOSS_LIFE[b];
+const bossHpOf = b => (globalThis.HP_OVR && globalThis.HP_OVR[b]) || BOSS_HP[b];
+const isAct = c => c in A, isTgt = c => c in T, isBeast = c => c in B;
+const label = k => (T[k] ? T[k].n : LABEL[k]);
+
+// Postęp misji: każda zdobyta karta liczy się raz. Kolejność: żywe, konkretne, kategorie, dowolne.
+function allot(m, got) {
+  const items = got.map(g => ({ ...g, used: false }));
+  const done = {};
+  if (m.zywy) {
+    const live = items.filter(x => x.live).sort((a, b) => (m[a.t] ? 1 : 0) - (m[b.t] ? 1 : 0));
+    done.zywy = 0; for (const x of live) if (done.zywy < m.zywy) { x.used = true; done.zywy++; }
+  }
+  for (const k of Object.keys(m)) if (T[k]) { done[k] = 0; for (const x of items) if (!x.used && x.t === k && done[k] < m[k]) { x.used = true; done[k]++; } }
+  for (const [c, ts] of Object.entries(CAT)) if (m[c]) { done[c] = 0; for (const x of items) if (!x.used && ts.includes(x.t) && done[c] < m[c]) { x.used = true; done[c]++; } }
+  if (m.any) { done.any = 0; for (const x of items) if (!x.used && MONS.includes(x.t) && done.any < m.any) { x.used = true; done.any++; } }
+  return done;
+}
+const total = m => Object.values(m).reduce((a, b) => a + b, 0);
+const doneCount = (m, got) => Object.values(allot(m, got)).reduce((a, b) => a + b, 0);
+const need = (m, got) => total(m) - doneCount(m, got);
+const score = p => { const d = doneCount(p.m, p.got), t = total(p.m); return 2 * d + (d === t ? 3 : 0) + p.bp; };
+
+let rnd = Math.random;
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+function newGame({ mode, bots, cienMax = 16, names, usedRoles = [], challenge = false, boss = null, bossLevel = 'normal' }) {
+  const n = mode === 'riv' ? 1 + bots : 1;
+  let pool = Object.keys(ROLES).filter(k => !usedRoles.includes(k)); if (pool.length < n) pool = Object.keys(ROLES);
+  const roles = shuffle(pool.slice());
+  const acts = []; for (const [k, v] of Object.entries(A)) for (let i = 0; i < v.c; i++) acts.push(k);
+  shuffle(acts);
+  const players = [];
+  for (let i = 0; i < n; i++) players.push({ name: names ? names[i] : i === 0 ? 'Ty' : ['Borys', 'Ida', 'Rafał'][i - 1], bot: i > 0, role: roleName(roles[i]), rk: roles[i], m: ROLES[roles[i]], h: acts.splice(0, mode === 'boss' ? (globalThis.HAND_OVR || BOSS_HAND) : HAND), got: [], bp: 0 });
+  if (mode === 'boss') for (const p of players) { p.role = 'Łowca Bestii'; p.rk = null; p.m = {}; }
+  const deck = acts.slice();
+  for (const [k, v] of Object.entries(T)) for (let i = 0; i < v.c; i++) deck.push(k);
+  const bossKey = mode === 'boss' ? boss || shuffle(Object.keys(B).slice())[0] : null;
+  if (mode !== 'boss') deck.push(...shuffle(Object.keys(B).slice()).slice(0, 5));
+  else for (let i = 0; i < (globalThis.CARDS_OVR || BOSS_CARDS); i++) deck.push(bossKey);
+  const S = { mode, n, players, deck: shuffle(deck), disc: [], center: [], lair: [], gone: [], turn: 0, fin: -1, cien: 0, cienMax, log: [], over: false, result: null, events: [] };
+  if (mode === 'riv' && challenge) { S.challenge = shuffle(Object.keys(CHAL).slice())[0]; log(S, `🎯 Wyzwanie: ${CHAL[S.challenge].n}. Kto zdobędzie najwięcej, dostaje +3 pkt.`); }
+  if (mode === 'boss') { S.boss = bossKey; S.bossLevel = bossLevel; S.lifeMax = S.life = (globalThis.LIFE_LVL || BOSS_LVL)[bossLevel] || 10; S.bossMax = S.bossHP = bossHpOf(S.boss); S.bossApp = 0; S.bossRet = 0; S.wounds = 0; S.servKills = 0; S.healed = 0; S.bought = 0; log(S, `🐾 Polujesz na: ${B[S.boss].n}. Sługi Bestii: ${servOf(S).map(t => T[t].n).join(', ')}.`); }
+  refill(S, -1);
+  startTurn(S);
+  return S;
+}
+const log = (S, t) => { S.log.push(t); if (S.log.length > 60) S.log.shift(); };
+const blocked = S => new Set(S.mode === 'boss' ? [] : S.lair.flatMap(L => B[L.b].bl));
+const curP = S => S.players[S.turn % S.n];
+
+function steal(S, L) {
+  const be = B[L.b];
+  const hit = g => be.what.includes(g.t) || (be.what.includes('live') && g.live);
+  const has = q => S.players[q].got.filter(hit).length;
+  let victims = S.players.map((_, i) => i);
+  if (be.take === 'most') { const mx = Math.max(...victims.map(has)); victims = mx > 0 ? [victims.find(q => has(q) === mx)] : []; }
+  for (const q of victims) for (let k = 0; k < be.k; k++) {
+    const p = S.players[q], g = p.got, base = doneCount(p.m, g);
+    let i = -1, bestLoss = 1e9;
+    g.forEach((x, j) => { if (!hit(x)) return; const loss = base - doneCount(p.m, g.filter((_, z) => z !== j)); if (loss < bestLoss) { bestLoss = loss; i = j; } });
+    if (i >= 0) L.stolen.push({ p: q, g: g.splice(i, 1)[0] });
+  }
+}
+function arrive(S, b) {
+  const be = B[b], L = { b, stolen: [], put: [], born: 0, dmg: 0 };
+  if (S.mode === 'boss') { S.bossApp++; if (BOSS_NEED[b]) L.need = BOSS_NEED[b]; }
+  S.lair.push(L);
+  if (!S.players[0].bot) (S.notice = S.notice || []).push({ i: be.i, h: `Pojawia się ${be.n}`, t: `Jeśli przez pełną rundę nikt nie pokona Bestii, odejdzie z łupem (${be.txt.replace(/\.$/, '').toLowerCase()}). Dopóki jest w leżu, nikt nie zdobędzie: ${be.bl.map(x => T[x].n.toLowerCase()).join(', ')}. Pokonacie Bestię kartami: ${be.by.map(a => A[a].n).join(', ')} (potrzeba ${be.s}).` });
+  if (S.mode === 'boss' && S.players[0] && !S.players[0].bot && S.notice && S.notice.length) { const nn = S.notice[S.notice.length - 1]; nn.h = `${be.n} ${S.bossApp > 1 ? 'wraca' : 'nadciąga'}!`; nn.t = `Zadaj Bestii ${needOf(L)} ${needOf(L) > 4 ? 'ciosów' : 'ciosy'} w ${bossLife(L.b)} tury (karty: ${be.by.map(a => A[a].n).join(', ')}), a wycofa się bez szkody. Za każdy brakujący cios dostajesz 1 ranę. Życie Bestii: ${S.bossHP}/${S.bossMax}, Twoje: ${S.life}/${S.lifeMax}.`; }
+  log(S, `⚠️ Pojawia się ${be.n}! ${S.mode === 'boss' ? `Masz ${bossLife(L.b)} tury.` : 'Ma rundę, zanim zabierze łup.'}`);
+}
+function draw(S) {
+  for (let guard = 0; guard < 500; guard++) {
+    if (!S.deck.length) { if (!S.disc.length) return null; S.deck = shuffle(S.disc); S.disc = []; log(S, '🔀 Stos odrzuconych zostaje przetasowany w nową talię.'); }
+    const c = S.deck.pop();
+    if (isBeast(c)) { if (S.mode === 'boss') { S.disc.push(c); if (!S.lair.length && !S.over) arrive(S, c); continue; } arrive(S, c); continue; }
+    return c;
+  }
+  return null;
+}
+function drawAction(S, p) {
+  for (let g = 0; g < 200; g++) {
+    const c = draw(S); if (!c) return;
+    if (isAct(c)) { p.h.push(c); return; }
+    S.disc.push(c);
+  }
+}
+const fillHand = (S, p) => { while (p.h.length < handOf(S)) { const n0 = p.h.length; drawAction(S, p); if (p.h.length === n0) break; } };
+function refill(S, age = S.turn) { S.cAge = S.cAge || []; while (S.center.length < CENTER) { const c = draw(S); if (!c) break; S.center.push(c); S.cAge.push(age); } }
+
+function startTurn(S) {
+  if (S.over) return;
+  for (const L of S.lair) L.born++;
+  for (let i = S.lair.length - 1; i >= 0; i--) {
+    const L = S.lair[i];
+    if (L.born > lifeOf(S, L) && S.mode === 'boss') { const w = Math.max(0, hp(L)); S.life = Math.max(0, S.life - w); S.wounds += w; S.disc.push(...L.put.map(x => x.a)); S.lair.splice(i, 1);
+      log(S, `🩸 ${B[L.b].n} ucieka. Rany: ${w} (życie ${S.life}/${S.lifeMax}).`); if (!S.players[0].bot) (S.notice = S.notice || []).push({ i: '🩸', h: S.life > 0 ? `${B[L.b].n} rani Cię i ucieka` : 'Przegrywasz walkę', t: S.life > 0 ? `Zabrakło ${w} ${w === 1 ? 'ciosu' : 'ciosów'}, więc tracisz ${w} życia. Zostało Ci ${S.life}/${S.lifeMax}. Bestia jeszcze wróci.` : 'Straciłeś całe życie.' });
+      if (S.life <= 0) { finish(S); return; } continue; }
+    if (L.born > lifeOf(S, L)) { steal(S, L); S.disc.push(...L.put.map(x => x.a)); S.lair.splice(i, 1); S.gone.push(L.b);
+      const mine = L.stolen.filter(x => x.p === 0).map(x => T[x.g.t].n); if (!S.players[0].bot) (S.notice = S.notice || []).push({ i: '🌫️', h: `${B[L.b].n} odchodzi`, t: mine.length ? `Nikt nie pokonał Bestii. Zabiera Ci: ${mine.join(', ')}. Te karty przepadają.` : 'Nikt nie pokonał Bestii, ale Tobie nic nie zabrała.' }); log(S, `🌫️ ${B[L.b].n} odchodzi${L.stolen.length ? ' i zabiera: ' + L.stolen.map(x => S.players[x.p].name + ' ' + T[x.g.t].n).join(', ') : ''}.`); }
+  }
+  if (S.mode === 'boss' && !S.over && S.turn > 0) {
+    const sv = S.center.filter((c, i) => servOf(S).includes(c) && (S.cAge[i] ?? -9) <= S.turn - 2);
+    if (sv.length) { S.life = Math.max(0, S.life - sv.length); S.wounds += sv.length; log(S, `🩸 Sługi Bestii na stole ranią Cię: −${sv.length} (życie ${S.life}/${S.lifeMax}).`); if (S.life <= 0) { if (!S.players[0].bot) (S.notice = S.notice || []).push({ i: '🩸', h: 'Przegrywasz walkę', t: 'Sługi Bestii zadały Ci ostatnią ranę.' }); finish(S); return; } }
+  }
+  const bl = blocked(S);
+  if (!S.center.some(c => isTgt(c) && !bl.has(c)) && (S.mode !== 'boss' || S.deck.some(isTgt) || S.disc.some(isTgt))) { S.disc.push(...S.center); S.center = []; S.cAge = []; refill(S, S.turn - 1); log(S, '♻️ Na środku nie było celu: nowy środek.'); }
+}
+
+// ---- ruchy (zwracają tekst błędu albo null) ----
+function canTake(S, pi, idxs, ci) {
+  const p = S.players[pi], t = S.center[ci];
+  if (!isTgt(t)) return 'To nie jest cel.';
+  if (blocked(S).has(t)) return `${T[t].n} jest chroniony przez Bestię.`;
+  if (idxs.length !== T[t].s) return `${T[t].n} ma siłę ${T[t].s}: zaznacz ${T[t].s} ${T[t].s === 1 ? 'kartę' : 'karty'}.`;
+  for (const i of idxs) if (!A[p.h[i]].f.includes(t)) return `${A[p.h[i]].n} nie działa na: ${T[t].n}.`;
+  return null;
+}
+function doTake(S, pi, idxs, ci) {
+  const e = canTake(S, pi, idxs, ci); if (e) return e;
+  const p = S.players[pi], t = S.center.splice(ci, 1)[0]; if (S.cAge) S.cAge.splice(ci, 1);
+  const used = idxs.slice().sort((a, b) => b - a).map(i => p.h.splice(i, 1)[0]);
+  const live = used.every(a => a === 'siec');
+  S.disc.push(...used);
+  p.got.push({ t, live });
+  if (servOf(S).includes(t)) { S.servKills++; log(S, `🗡️ Sługa Bestii pokonany.`); }
+  log(S, `${p.name}: ${used.map(a => A[a].i).join('')} → ${live ? 'łapie żywcem' : 'zdobywa'} ${T[t].n}.`);
+  if (S.mode !== 'boss' && S.fin < 0 && need(p.m, p.got) === 0) { S.fin = S.turn; log(S, `🏁 ${p.name} wykonuje misję! Dogrywamy rundę.`); }
+  fillHand(S, p); refill(S); return endTurn(S);
+}
+function doSwap(S, pi, hi, ci) {
+  const p = S.players[pi];
+  if (!isAct(S.center[ci])) return 'Wymieniać można tylko kartę akcji ze środka.';
+  const a = p.h[hi]; p.h[hi] = S.center[ci]; S.center[ci] = a; if (S.cAge) S.cAge[ci] = S.turn;
+  log(S, `${p.name}: wymienia ${A[a].n} na ${A[p.h[hi]].n} ze środka.`);
+  return endTurn(S);
+}
+function doDiscard(S, pi, hi) {
+  const p = S.players[pi]; const a = p.h.splice(hi, 1)[0]; S.disc.push(a);
+  fillHand(S, p); log(S, `${p.name}: odrzuca ${A[a].n} i dobiera.`); return endTurn(S);
+}
+function doClear(S, pi, ci) {
+  if (servOf(S).includes(S.center[ci])) return `Sługi Bestii nie da się odrzucić: trzeba go pokonać.`;
+  const p = S.players[pi]; const c = S.center.splice(ci, 1)[0]; if (S.cAge) S.cAge.splice(ci, 1); S.disc.push(c);
+  refill(S); log(S, `${p.name}: odrzuca ze środka ${label(c) || A[c].n}.`); return endTurn(S);
+}
+function canHeal(S) { const p = S.players[0]; if (S.mode !== 'boss') return 'Tylko w walce z Bestią.'; if (S.life >= S.lifeMax) return 'Masz pełne życie.'; if (!p.got.some(g => g.t === 'ziola')) return 'Nie masz ziół.'; return null; }
+function doHeal(S, pi = 0) { const e = canHeal(S); if (e) return e; const p = S.players[pi]; p.got.splice(p.got.findIndex(g => g.t === 'ziola'), 1); S.life++; S.healed++; swapTable(S); log(S, `🌿 ${p.name} leczy się ziołami (życie ${S.life}/${S.lifeMax}) i wymienia stół.`); return endTurn(S); }
+const cntH = (p, a) => p.h.filter(x => x === a).length;
+function heldBuy(S, p) { const b = S.buyHeld; if (b && cntH(p, b.a) >= b.n) return b.a; S.buyHeld = null; return null; }
+function canRefresh(S) { if (S.mode !== 'boss') return 'Tylko w walce z Bestią.'; if (!S.center.some(c => !servOf(S).includes(c))) return 'Na stole są same sługi.'; return null; }
+function swapTable(S) { const keep = [], age = []; S.center.forEach((c, i) => { if (servOf(S).includes(c)) { keep.push(c); age.push(S.cAge[i]); } else S.disc.push(c); }); S.center = keep; S.cAge = age; refill(S); }
+function doRefresh(S, pi = 0) { const e = canRefresh(S); if (e) return e; const keep = [], age = []; S.center.forEach((c, i) => { if (servOf(S).includes(c)) { keep.push(c); age.push(S.cAge[i]); } else S.disc.push(c); }); S.center = keep; S.cAge = age; refill(S); log(S, `♻️ ${S.players[pi].name} wymienia stół.`); return endTurn(S); }
+function canBuy(S, a, pi = 0) { const p = S.players[pi]; if (S.mode !== 'boss') return 'Tylko w walce z Bestią.'; if (!B[S.boss].by.includes(a)) return `${A[a].n} nie działa na Bestię.`; { const hb = heldBuy(S, p); if (hb) return `Masz już kupioną broń (${A[hb].n}): najpierw ją zużyj.`; } if (p.got.filter(g => isTreasure(g.t)).length < BUY_COST) return `Potrzebujesz ${BUY_COST} kart złota lub diamentów.`; if (p.h.length >= handOf(S) + 2) return 'Masz pełną rękę.'; if (!S.deck.includes(a) && !S.disc.includes(a)) return `Brak wolnej karty: ${A[a].n}.`; return null; }
+function doBuy(S, a, pi = 0) { const e = canBuy(S, a, pi); if (e) return e; const p = S.players[pi]; for (let k = 0; k < BUY_COST; k++) p.got.splice(p.got.findIndex(g => isTreasure(g.t)), 1); const src = S.deck.includes(a) ? S.deck : S.disc; src.splice(src.lastIndexOf(a), 1); p.h.push(a); S.buyHeld = { a, n: cntH(p, a) }; S.bought++; log(S, `💰 ${p.name} kupuje: ${A[a].n}.`); return endTurn(S); }
+function canBeast(S, pi, idxs, li) {
+  const L = S.lair[li], be = B[L.b], p = S.players[pi];
+  if (!idxs.length) return 'Zaznacz karty, które dokładasz.';
+  for (const i of idxs) if (!be.by.includes(p.h[i])) return `${A[p.h[i]].n} nie działa na Bestię: ${be.n}.`;
+  const room = S.mode === 'boss' ? Math.min(hp(L), S.bossHP) : hp(L);
+  if (idxs.length > room) return `Wystarczy jeszcze ${room}.`;
+  return null;
+}
+function doBeast(S, pi, idxs, li) {
+  const e = canBeast(S, pi, idxs, li); if (e) return e;
+  const L = S.lair[li], be = B[L.b], p = S.players[pi];
+  const used = idxs.slice().sort((a, b) => b - a).map(i => p.h.splice(i, 1)[0]);
+  for (const a of used) L.put.push({ p: pi, a });
+  log(S, `${p.name}: dokłada ${used.map(a => A[a].i).join('')} do walki z ${be.n} (${needOf(L) - hp(L)}/${needOf(L)}).`);
+  if (S.mode === 'boss') {
+    S.bossHP = Math.max(0, S.bossHP - used.length); p.bp += used.length;
+    if (S.bossHP <= 0) { S.disc.push(...L.put.map(x => x.a)); S.lair.splice(li, 1); S.gone.push(L.b); S.events.push({ k: 'boss', b: L.b, lvl: S.bossLevel }); S.events.push({ k: 'trophy', b: L.b, p: pi }); log(S, `⚔️ Bestia pokonana: ${be.n}!`); fillHand(S, p); finish(S); return null; }
+    if (hp(L) <= 0) { S.disc.push(...L.put.map(x => x.a)); S.lair.splice(li, 1); S.bossRet++; log(S, `🛡️ ${be.n} wycofuje się bez szkody (życie ${S.bossHP}/${S.bossMax}).`); if (!S.players[0].bot) (S.notice = S.notice || []).push({ i: '🛡️', h: `${be.n} się wycofuje`, t: `Zadałeś wszystkie ciosy, nie dostajesz ran. Życie Bestii: ${S.bossHP}/${S.bossMax}. Jeszcze wróci.` }); }
+    fillHand(S, p); return endTurn(S);
+  }
+  if (hp(L) <= 0) {
+    const pts = {}; for (const x of L.put) { S.players[x.p].bp++; pts[x.p] = (pts[x.p] || 0) + 1; S.disc.push(x.a); }
+    for (const s of L.stolen) S.players[s.p].got.push(s.g);
+    const back = L.stolen.filter(x => x.p === 0).map(x => T[x.g.t].n); if (back.length && !S.players[0].bot) (S.notice = S.notice || []).push({ i: '⚔️', h: `${be.n} pokonana!`, t: `Odzyskujesz: ${back.join(', ')}.` });
+    S.lair.splice(li, 1); S.gone.push(L.b);
+    const solo = L.put.every(x => x.p === L.put[0].p) ? L.put[0].p : -1;
+    if (solo >= 0) { S.players[solo].bp += 3; S.events.push({ k: 'trophy', b: L.b, p: solo }); log(S, `🏆 ${S.players[solo].name} pokonuje Bestię samodzielnie: +3 pkt i trofeum!`); }
+    log(S, `⚔️ ${be.n} pokonana! Punkty: ${Object.entries(pts).map(([q, v]) => S.players[q].name + ' +' + v).join(', ')}.`);
+  }
+  fillHand(S, p); return endTurn(S);
+}
+function endTurn(S) {
+  if (S.mode === 'solo') {
+    if (S.fin >= 0) return finish(S);
+    const c = draw(S);
+    if (c && isTgt(c)) { S.cien++; log(S, `🌘 Cień zabiera: ${T[c].n} (${S.cien}/${S.cienMax}).`); }
+    else if (c) S.disc.push(c);
+    if (S.cien >= S.cienMax) return finish(S);
+  }
+  S.turn++;
+  if (S.mode !== 'solo' && S.fin >= 0 && S.turn % S.n === 0) return finish(S);
+  if (S.mode !== 'boss' && !S.deck.some(isTgt) && !S.disc.some(isTgt) && !S.center.some(isTgt)) return finish(S);
+  startTurn(S); return null;
+}
+function finish(S) {
+  S.over = true;
+  if (S.challenge) { const cnt = S.players.map(p => p.got.filter(CHAL[S.challenge].f).length), mx = Math.max(...cnt); if (mx > 0) cnt.forEach((c, i) => { if (c === mx) { S.players[i].bp += 3; S.events.push({ k: 'chal', p: i, c: S.challenge }); } }); S.chalCnt = cnt; }
+  for (const [i, p] of S.players.entries()) { const d = doneCount(p.m, p.got); if (S.mode !== 'boss' && d === total(p.m)) S.events.push({ k: 'role', p: i, r: p.role }); for (const [k, c] of Object.entries(COLL)) if (p.got.filter(c.f).length >= c.min) S.events.push({ k: 'coll', p: i, c: k }); }
+  const pts = S.players.map(score);
+  if (S.mode === 'solo') S.result = { win: S.fin >= 0, pts };
+  else if (S.mode === 'boss') S.result = { win: S.bossHP <= 0, pts, bossHP: S.bossHP, bossMax: S.bossMax, life: S.life, lifeMax: S.lifeMax };
+  else { const top = Math.max(...pts); S.result = { pts, winners: pts.map((x, i) => (x === top ? i : -1)).filter(i => i >= 0) }; }
+  log(S, '🏆 Koniec gry.');
+  return null;
+}
+
+// ---- bot ----
+function wantT(p, c) { if (!isTgt(c)) return false; const n0 = need(p.m, p.got); return need(p.m, [...p.got, { t: c, live: false }]) < n0 || (A.siec.f.includes(c) && need(p.m, [...p.got, { t: c, live: true }]) < n0); }
+function planTake(p, t, live) {
+  const s = T[t].s, idx = [];
+  const order = live ? ['siec'] : ['luk', 'miecz', 'czar', 'sierp', 'kilof', 'siec'];
+  for (const a of order) for (let i = 0; i < p.h.length && idx.length < s; i++) if (p.h[i] === a && A[a].f.includes(t) && !idx.includes(i)) idx.push(i);
+  return idx.length === s ? idx : null;
+}
+function bossWant(S, p, t) { if (servOf(S).includes(t)) return 6; if (t === 'ziola') return S.life < S.lifeMax - 1 ? 3 : 1.5; if (isTreasure(t)) return 2.5; return 0; }
+function botMove(S) {
+  const pi = S.turn % S.n, p = S.players[pi], bl = blocked(S);
+  if (S.mode === 'boss') {
+    let best = null, bv = 0;
+    S.center.forEach((t, ci) => { if (!isTgt(t)) return; const v = bossWant(S, p, t); if (!v) return; for (const live of [false, true]) { const idx = planTake(p, t, live); if (!idx) continue; const keepsBoss = idx.filter(i => B[S.boss].by.includes(p.h[i])).length; const sc = v - keepsBoss * (S.lair.length ? 3 : 0.6) - idx.length * 0.1; if (sc > bv) { bv = sc; best = () => doTake(S, pi, idx, ci); } } });
+    S.lair.forEach((L, li) => { const be = B[L.b]; const mine = p.h.map((a, i) => (be.by.includes(a) ? i : -1)).filter(i => i >= 0); if (!mine.length) return; const left = Math.min(hp(L), S.bossHP), k = Math.min(left, mine.length); const sc = 4 + k; if (sc > bv) { bv = sc; best = () => doBeast(S, pi, mine.slice(0, k), li); } });
+    const attack = best && bv >= 4 && S.lair.length;
+    if (!attack) {
+      const hl = globalThis.HEAL_AT || 3, urgent = S.center.some((c, i) => servOf(S).includes(c) && (S.cAge[i] ?? -9) <= S.turn - 1);
+      if (!canHeal(S) && S.life <= S.lifeMax - hl && !(best && bv >= 6)) return doHeal(S, pi);
+      const bw = p.h.filter(x => B[S.boss].by.includes(x)).length;
+      if (bw < needOf({ b: S.boss }) && !(best && bv >= 6)) for (const a of B[S.boss].by) if (!canBuy(S, a, pi)) return doBuy(S, a, pi);
+    }
+    if (best) return best();
+    const wanted = new Set(B[S.boss].by); S.center.forEach(c => { if (isTgt(c) && bossWant(S, p, c)) Object.keys(A).filter(a => A[a].f.includes(c)).forEach(a => wanted.add(a)); });
+    const ci = S.center.findIndex(c => isAct(c) && wanted.has(c)), hi = p.h.findIndex(a => !wanted.has(a));
+    if (ci >= 0 && hi >= 0) return doSwap(S, pi, hi, ci);
+    const useful = S.center.filter(c => (isTgt(c) && bossWant(S, p, c)) || (isAct(c) && wanted.has(c))).length;
+    if (!S.lair.length && useful <= (globalThis.REF_AT ?? 0) && !canRefresh(S)) return doRefresh(S, pi);
+    return doDiscard(S, pi, hi >= 0 ? hi : 0);
+  }
+  const n0 = need(p.m, p.got);
+  let best = null, bv = 0;
+  S.center.forEach((t, ci) => {
+    if (!isTgt(t) || bl.has(t)) return;
+    for (const live of [false, true]) {
+      const idx = planTake(p, t, live); if (!idx) continue;
+      const v = n0 - need(p.m, [...p.got, { t, live }]);
+      const sc = v * 2 - idx.length * 0.1;
+      if (v > 0 && sc > bv) { bv = sc; best = () => doTake(S, pi, idx, ci); }
+    }
+  });
+  S.lair.forEach((L, li) => {
+    const be = B[L.b]; const mine = p.h.map((a, i) => (be.by.includes(a) ? i : -1)).filter(i => i >= 0);
+    if (!mine.length) return;
+    const left = S.mode === 'boss' ? Math.min(hp(L), S.bossHP) : hp(L), k = Math.min(left, mine.length);
+    const me = be.bl.some(t => wantT(p, t)) || p.got.some(g => be.what.includes(g.t));
+    const sc = k + (me ? 3 : 0) + (k === left ? 1 : 0) - 1.5 + (S.mode === 'boss' ? 6 : 0);
+    if (sc > bv) { bv = sc; best = () => doBeast(S, pi, mine.slice(0, k), li); }
+  });
+  if (best) return best();
+  const wanted = new Set(S.center.filter(c => !bl.has(c) && wantT(p, c)).flatMap(c => Object.keys(A).filter(a => A[a].f.includes(c))));
+  for (const L of S.lair) { const be = B[L.b]; if (S.mode === 'boss' || be.bl.some(t => wantT(p, t)) || p.got.some(g => be.what.includes(g.t))) be.by.forEach(a => wanted.add(a)); }
+  const ci = S.center.findIndex(c => isAct(c) && wanted.has(c));
+  const hi = p.h.findIndex(a => !wanted.has(a));
+  if (ci >= 0 && hi >= 0) return doSwap(S, pi, hi, ci);
+  if (S.mode === 'boss' && S.lair.length && hi >= 0) return doDiscard(S, pi, hi);
+  if (!S.center.some(c => !bl.has(c) && wantT(p, c))) { const k = S.center.findIndex(isTgt); return doClear(S, pi, k >= 0 ? k : 0); }
+  return doDiscard(S, pi, hi >= 0 ? hi : 0);
+}
+if (typeof module !== 'undefined') module.exports = { canRefresh, doRefresh, heldBuy, BOSS_SERV, servOf, handOf, isTreasure, canHeal, doHeal, canBuy, doBuy, BOSS_LIFE, BOSS_HP, BOSS_LVL, BOSS_NEED, needOf, hp, lifeOf, newGame, botMove, score, need, ROLES, roleName, COLL, CHAL, setRnd: f => (rnd = f), T, A, B };
+
+</script>
+<script>
+{
+const app = document.getElementById('app');
+let prevC = [], prevH = [], lastOk = '';
+const hot = window.claude?.hot;
+const CLOUD_KEYS = ['lowcy-menu', 'lowcy-history', 'lowcy-series', 'lowcy-badges'];
+const memLS = {}; let cloudDb = null, cloudUid = null; const cloudPend = {}, cloudBusy = {};
+const LS = {
+  get(k, d) { if (k in memLS) return memLS[k] ?? d; try { const v = JSON.parse(localStorage.getItem(k)); memLS[k] = v; return v ?? d; } catch { return d; } },
+  set(k, v) { memLS[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch {} cloudSave(k); }
+};
+function cloudSave(k) { if (!cloudDb || !CLOUD_KEYS.includes(k)) return; cloudPend[k] = true; if (!cloudBusy[k]) cloudFlush(k); }
+async function cloudFlush(k) {
+  cloudBusy[k] = true;
+  while (cloudPend[k]) { cloudPend[k] = false; try { await cloudDb.doc(`data/users/${cloudUid}/${k}`).set({ v: JSON.stringify(memLS[k] ?? null), t: Date.now() }); } catch (e) { console.log('zapis w chmurze nieudany', k, e && e.message); } }
+  cloudBusy[k] = false;
+}
+function mergeBadges(a, b) { const out = { roles: {}, coll: {}, trophy: {}, boss: {}, chal: Math.max(a.chal || 0, b.chal || 0) }; for (const g of ['roles', 'coll', 'trophy', 'boss']) for (const src of [a[g] || {}, b[g] || {}]) for (const [k, v] of Object.entries(src)) out[g][k] = Math.max(out[g][k] || 0, v); return out; }
+function mergeHistory(a, b) { const seen = new Set(a.map(x => JSON.stringify(x))); return a.concat(b.filter(x => !seen.has(JSON.stringify(x)))).slice(-30); }
+async function cloudInit() {
+  if (!window.claude || !window.claude.use) return;
+  const timeout = new Promise(r => setTimeout(() => r(null), 10000));
+  try {
+    const db = await Promise.race([window.claude.use('db'), timeout]), user = db && await Promise.race([window.claude.use('user'), timeout]);
+    if (!db || !user) return;
+    const id = await user.id(); if (!id) return;
+    const snaps = await Promise.all(CLOUD_KEYS.map(k => db.doc(`data/users/${id}/${k}`).get()));
+    cloudDb = db; cloudUid = id;
+    snaps.forEach((s, i) => {
+      const k = CLOUD_KEYS[i], local = LS.get(k, null);
+      if (!s.exists) { if (!(s.metadata && s.metadata.fromCache) && local != null) cloudSave(k); return; }
+      let remote = null; try { remote = JSON.parse(s.data().v); } catch {}
+      let val = remote;
+      if (k === 'lowcy-badges' && local) val = mergeBadges(remote || {}, local);
+      else if (k === 'lowcy-history' && Array.isArray(local)) val = mergeHistory(remote || [], local);
+      else if (k === 'lowcy-menu' && local && remote) val = Object.assign({}, local, remote);
+      memLS[k] = val; try { localStorage.setItem(k, JSON.stringify(val)); } catch {}
+      if (JSON.stringify(val) !== JSON.stringify(remote)) cloudSave(k);
+    });
+    if (memLS['lowcy-menu']) menu = Object.assign(menu, memLS['lowcy-menu']);
+    if (!S) render();
+  } catch (e) { console.log('chmura niedostępna', e && e.message); }
+}
+const DIFF = [[20, 'łatwy'], [18, 'normalny'], [16, 'trudny']];
+const CATN = { c: 'Cielesny', n: 'Nieumarły', z: 'Zasób' };
+let S = null, series = null, sel = [], focus = null, clearMode = false, hint = '', overlay = null, busy = false;
+let menu = LS.get('lowcy-menu', { mode: 'riv', bots: 2, diff: 18, games: 3 });
+if (!DIFF.some(([v]) => v === menu.diff)) menu.diff = 18;
+if (!menu.games) menu.games = 3;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const save = () => { hot?.snapshot(() => ({ S, series, menu })); if (series && series.done) LS.set('lowcy-series', null); else if (series && S) LS.set('lowcy-series', { S, series }); LS.set('lowcy-menu', menu); };
+const pips = (n, on) => `<span class="pips">${Array.from({ length: n }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</span>`;
+
+function cardHTML(c, cls = '', attrs = '') {
+  if (T[c]) { const t = T[c]; return `<button class="card k-${t.k} ${cls}" ${attrs}><span class="cat">${c === 'upior' ? 'Duch' : CATN[t.k]}</span><span class="art"><b>${t.i}</b></span><span class="nm">${t.n}</span><span class="ft">${t.k === 'z' ? 'zasób' : 'siła ' + pips(t.s, t.s)}</span></button>`; }
+  if (A[c]) { const a = A[c]; return `<button class="card k-a ${cls}" ${attrs}><span class="cat">Akcja</span><span class="art"><b>${a.i}</b></span><span class="nm">${a.n}</span><span class="ft"><span class="e">${a.f.map(x => T[x].i).join('')}</span></span></button>`; }
+  return `<div class="slot"></div>`;
+}
+function beastHTML(L, li, cls) {
+  const be = B[L.b], left = Math.max(1, lifeOf(S, L) + 1 - L.born);
+  return `<button class="card k-b ${cls}" data-b="${li}"><span class="cat">Bestia · ${left === 1 ? 'ostatnia tura' : left + ' tury'}</span><span class="art"><b>${be.i}</b></span><span class="nm">${be.n}</span><span class="ft">${pips(needOf(L), needOf(L) - hp(L))} <span class="e">${be.by.map(a => A[a].i).join('')}</span></span></button>`;
+}
+function handStyle(n) { const k = Math.max(S.mode === 'boss' ? handOf(S) : 4, n); return k === 4 ? '' : `--gl:repeat(${k + 2},minmax(0,1fr)) minmax(0,1.05fr);--ac:${k + 1}/-1;--gp:repeat(${k},minmax(0,1fr))`; }
+function equipHTML(p) {
+  const z = p.got.filter(g => g.t === 'ziola').length, tr = p.got.filter(g => isTreasure(g.t)).length, be = B[S.boss], my = S.turn % S.n === 0 && !S.over;
+  return `<div class="mission equip"><div class="tag">Polowanie na Bestię</div><div class="sc">${be.i} ${be.n}</div>
+  <div class="el"><span>🩸 Sługi: ${servOf(S).map(t => T[t].i + ' ' + T[t].n).join(', ')}</span><b>${S.servKills}</b></div>
+  <div class="el"><span>🌿 Zioła (1 = +1 życie)</span><b>${z}</b></div>
+  <div class="el"><span>💎🪙 Skarby (${BUY_COST} = broń)</span><b>${tr}</b></div>
+  <div class="eqb"><button class="btn" id="heal" ${my && !canHeal(S) ? '' : 'disabled'}>🌿 Ulecz</button>${be.by.map(a => `<button class="btn" data-buy="${a}" ${my && !canBuy(S, a) ? '' : 'disabled'}>💰 ${A[a].i} ${A[a].n}</button>`).join('')}</div></div>`;
+}
+function missionHTML(p) {
+  if (S.mode === 'boss') return equipHTML(p);
+  const d = allot(p.m, p.got);
+  const risk = S.lair.filter(L => p.got.some(g => B[L.b].what.includes(g.t) || (B[L.b].what.includes('live') && g.live))).map(L => B[L.b].n);
+  return `<div class="mission ${Object.keys(p.m).length > 3 ? 'many' : ''}"><div class="tag">Twoja tajna misja</div><div class="sc">${esc(p.role)}</div>${Object.entries(p.m).map(([k, n]) => `<div class="el ${d[k] >= n ? 'ok' : ''}"><span>${T[k] ? T[k].i + ' ' + T[k].n : label(k) + ' <small class="mi">' + (CAT[k] ? CAT[k].map(x => T[x].i).join('') : k === 'any' ? ['goblin','wilk','ork','troll','szkielet','upior'].map(x => T[x].i).join('') : '🕸️') + '</small>'}</span><span>${d[k] || 0}/${n}</span></div>`).join('')}<div class="pts">Punkty: <b>${score(p)}</b> · karty: ${p.got.length}</div>${risk.length ? `<div class="warn">⚠️ Zagraża: ${risk.join(', ')}</div>` : ''}</div>`;
+}
+function gameHTML() {
+  const me = S.players[0], bl = blocked(S), myTurn = !S.over && S.turn % S.n === 0;
+  const selA = sel.map(i => me.h[i]);
+  const fitT = c => isTgt(c) && !bl.has(c) && sel.length === T[c].s && selA.every(a => A[a].f.includes(c));
+  const fitB = L => sel.length && sel.length <= (S.mode === 'boss' ? Math.min(hp(L), S.bossHP) : hp(L)) && selA.every(a => B[L.b].by.includes(a));
+  const isF = (k, i) => (focus && focus.k === k && focus.i === i ? 'focus' : '');
+  const centerCards = Array.from({ length: 6 }, (_, ci) => { const c = S.center[ci]; if (!c) return cardHTML(null); const h = cardHTML(c, [bl.has(c) ? 'lock' : '', !clearMode && (fitT(c) || (isAct(c) && sel.length === 1)) ? 'fit' : '', isF('c', ci), prevC[ci] !== c ? 'new' : ''].join(' '), `data-c="${ci}"`); return bl.has(c) ? h.replace(/<\/button>$/, '<span class="lockt">chroniony</span></button>') : servOf(S).includes(c) ? h.replace('class="card ', 'class="card serv ').replace(/<\/button>$/, '<span class="servt">sługa 🩸</span></button>') : h; }).join('');
+  const ln = S.lair.length, lair = ln ? `<div class="lairslot ${ln > 1 ? 'two' : ''} ${ln > 2 ? 'many' : ''}" style="--n:${ln};--r:${Math.ceil(ln / 2)}">${S.lair.map((L, li) => beastHTML(L, li, [fitB(L) ? 'fit' : '', isF('b', li)].join(' '))).join('')}</div>` : `<div class="slot">Leże<br>Bestii</div>`;
+  const g = series && series.total > 1 ? ` · partia <b>${series.played + 1}/${series.total}</b>` : '';
+  return `<div class="game">
+    <div class="side">${missionHTML(me)}
+      <div class="players">${S.players.map((p, i) => `<div class="pl ${S.turn % S.n === i && !S.over ? 'cur' : ''}"><span>${esc(p.name)}${p.bot ? ' 🤖' : ''}</span><span>🃏${p.got.length}${p.bp ? ' ⚔️' + p.bp : ''}</span></div>`).join('')}${S.mode === 'solo' ? `<div class="pl"><span>🌘 Cień</span><span>${S.cien}/${S.cienMax}</span></div>` : ''}${S.mode === 'boss' ? `<div class="pl hpbar"><span>${B[S.boss].i} życie Bestii</span><span>${S.bossHP}/${S.bossMax}</span><i style="width:${100 * S.bossHP / S.bossMax}%"></i></div><div class="pl hpbar me"><span>❤️ Twoje życie</span><span>${S.life}/${S.lifeMax}</span><i style="width:${100 * S.life / S.lifeMax}%"></i></div>` : ''}${S.challenge ? `<div class="pl"><span>🎯 ${CHAL[S.challenge].n}</span><span>${S.players[0].got.filter(CHAL[S.challenge].f).length}</span></div>` : ''}</div>
+      <div class="logbox" id="log">${S.log.slice(-25).map(l => `<div>${esc(l)}</div>`).join('')}</div>
+    </div>
+    <div class="main">
+      <div class="top"><span>Runda <b>${Math.floor(S.turn / S.n) + 1}</b>${g} · talia ${S.deck.length} · odrzucone ${S.disc.length}${S.fin >= 0 ? ' · <b>ostatnia runda!</b>' : ''}</span><span class="row"><button class="chip" id="rules">Zasady</button><button class="chip" id="quit">Menu</button></span></div>
+      <div class="center">${centerCards}${lair}</div>
+      <div class="hint">${esc(hint || (myTurn ? (clearMode ? 'Stuknij kartę na środku, którą chcesz odrzucić.' : sel.length ? 'Stuknij cel, akcję do wymiany albo Bestię.' : 'Twój ruch: zaznacz karty z ręki.') : S.over ? '' : 'Ruch: ' + curP(S).name + '…'))}</div>
+      <div class="hand" style="${handStyle(me.h.length)}">${me.h.map((c, i) => cardHTML(c, [sel.includes(i) ? 'sel' : '', isF('h', i), prevH[i] !== c ? 'new' : ''].join(' '), `data-h="${i}"`)).join('')}${Array.from({ length: Math.max(0, (S.mode === 'boss' ? handOf(S) : 4) - me.h.length) }, () => cardHTML(null)).join('')}
+        <div class="acts">
+          <button class="btn" id="info">ℹ️ Szczegóły</button>
+          <button class="btn" id="disc" ${myTurn && sel.length === 1 ? '' : 'disabled'}>Odrzuć zaznaczoną i dobierz</button>
+          ${S.mode === 'boss' ? `<button class="btn" id="refresh" ${myTurn && !canRefresh(S) ? '' : 'disabled'}>♻️ Wymień stół</button>` : ''}${S.mode === 'boss' ? '' : `<button class="btn ${clearMode ? 'go' : ''}" id="clear" ${myTurn ? '' : 'disabled'}>${clearMode ? 'Anuluj' : 'Odrzuć kartę ze środka'}</button>`}
+        </div>
+      </div>
+    </div></div>`;
+}
+function lootHTML() {
+  const p = S.players[0], cnt = {}, live = {};
+  for (const g of p.got) { cnt[g.t] = (cnt[g.t] || 0) + 1; if (g.live) live[g.t] = (live[g.t] || 0) + 1; }
+  const base = doneCount(p.m, p.got), surplus = {};
+  let rest = p.got.slice();
+  for (let j = rest.length - 1; j >= 0; j--) { const t = rest.filter((_, z) => z !== j); if (doneCount(p.m, t) === base) { surplus[rest[j].t] = (surplus[rest[j].t] || 0) + 1; rest = t; } }
+  const order = ['goblin', 'wilk', 'ork', 'troll', 'szkielet', 'upior', 'ziola', 'diament', 'zloto'];
+  const rows = order.filter(t => cnt[t]).map(t => `<div><span>${T[t].i} ${T[t].n} <b>×${cnt[t]}</b>${live[t] ? ` <small>(żywe: ${live[t]})</small>` : ''}</span><small>${surplus[t] ? `nadwyżka ${surplus[t]}` : 'wszystkie do misji'}</small></div>`).join('');
+  const held = S.lair.flatMap(L => L.stolen.filter(x => x.p === 0).map(x => T[x.g.t].i + ' u ' + B[L.b].n));
+  return `<div class="overlay"><div class="panel"><h2>Twoje zdobycze</h2>
+  ${rows ? `<div class="res loot">${rows}</div>` : '<p>Nie masz jeszcze żadnych zdobyczy.</p>'}
+  <p>Kart: <b>${p.got.length}</b> · punkty: <b>${score(p)}</b>${p.bp ? ` (w tym ${p.bp} za Bestie)` : ''}. Nadwyżka nie daje punktów, ale Bestia zabiera ją jako pierwszą.</p>
+  ${held.length ? `<p>⚠️ Zabrane, czekają u Bestii: ${held.join(', ')}</p>` : ''}
+  <p class="sub">Szczegóły dowolnej karty: zaznacz ją i stuknij „Szczegóły”.</p>
+  <button class="big" id="close">Zamknij</button></div></div>`;
+}
+function detailHTML() {
+  let art, body;
+  if (focus.k === 'b') {
+    const L = S.lair[focus.i]; if (!L) return '';
+    const be = B[L.b], left = Math.max(1, S.n + 1 - L.born);
+    art = beastHTML(L, focus.i, '');
+    body = `<h2>${be.n}</h2><dl><dt>Rodzaj</dt><dd>Bestia, siła ${be.s}</dd><dt>Pokonasz</dt><dd>${be.by.map(a => A[a].i + ' ' + A[a].n).join(', ')}</dd><dt>Dołożone</dt><dd>${needOf(L) - hp(L)}/${needOf(L)}${L.put.length ? ' (' + L.put.map(x => esc(S.players[x.p].name)).join(', ') + ')' : ''}</dd><dt>Chroni</dt><dd>${be.bl.map(x => T[x].i + ' ' + T[x].n).join(', ')}: nikt ich nie zdobędzie</dd><dt>Gdy odejdzie</dt><dd>${be.txt}</dd><dt>Czas</dt><dd>${left === 1 ? 'odejdzie przed następną turą' : 'jeszcze ' + left + ' tury'}</dd></dl><p>Za każdą kartę dołożoną do pokonanej Bestii +1 pkt. Jeśli odejdzie, dołożone karty przepadają.</p>`;
+  } else {
+    const c = focus.k === 'h' ? S.players[0].h[focus.i] : S.center[focus.i]; if (!c) return '';
+    art = cardHTML(c, '');
+    if (T[c]) {
+      const t = T[c], by = Object.values(A).filter(a => a.f.includes(c));
+      const guard = Object.values(B).filter(be => be.bl.includes(c)).map(be => be.n);
+      const roles = Object.entries(ROLES).filter(([, m]) => m[c] || (CAT.cielesne.includes(c) && m.cielesne) || (CAT.nieumarle.includes(c) && m.nieumarle) || (CAT.zasoby.includes(c) && m.zasoby) || (MONS.includes(c) && m.any) || (A.siec.f.includes(c) && m.zywy)).map(([r]) => roleName(r)).filter((r, i, a) => a.indexOf(r) === i);
+      body = `<h2>${t.n}</h2><dl><dt>Rodzaj</dt><dd>${c === 'upior' ? 'nieumarły duch' : CATN[t.k].toLowerCase()}${MONS.includes(c) ? ', siła ' + t.s : ''}</dd><dt>Zdobędziesz</dt><dd>${t.s} ${t.s === 1 ? 'kartą' : 'kartami'}: ${by.map(a => a.i + ' ' + a.n).join(', ')}${A.siec.f.includes(c) ? '. Same Sieci łapią żywcem.' : ''}</dd><dt>W talii</dt><dd>${t.c} kart</dd><dt>Bestia</dt><dd>${guard.length ? guard.join(', ') + ' chroni i zabiera' : 'żadna'}</dd><dt>Przydaje się</dt><dd>${roles.join(', ')}</dd></dl>`;
+    } else {
+      const a = A[c];
+      body = `<h2>${a.n}</h2><dl><dt>Rodzaj</dt><dd>karta akcji</dd><dt>Działa na</dt><dd>${a.f.map(x => T[x].i + ' ' + T[x].n).join(', ')}</dd><dt>Bestie</dt><dd>${Object.values(B).filter(be => be.by.includes(c)).map(be => be.n).join(', ') || 'żadna'}</dd><dt>W talii</dt><dd>${a.c} kart</dd></dl>${c === 'siec' ? '<p>Jeśli zagrasz same Sieci, potwór zostaje złapany żywcem (liczy się do misji Tresera).</p>' : ''}<p>Silniejszy cel wymaga kilku pasujących kart naraz, np. troll trzech. Możesz łączyć różne karty, jeśli każda na niego działa.</p>`;
+    }
+  }
+  return `<div class="overlay"><div class="panel"><div class="detail">${art}<div>${body}</div></div><button class="big" id="close">Zamknij</button></div></div>`;
+}
+function standings() {
+  const rows = series.names.map((name, i) => ({ name, me: i === 0, pts: 0, wins: 0, full: 0 }));
+  for (const g of series.results) g.pts.forEach((x, i) => { rows[i].pts += x; if (g.winners.includes(i)) rows[i].wins++; if (g.full[i]) rows[i].full++; });
+  const cmp = (a, b) => b.pts - a.pts || b.wins - a.wins || b.full - a.full;
+  rows.sort(cmp); rows.forEach(r => (r.place = 1 + rows.filter(o => cmp(o, r) < 0).length));
+  return rows;
+}
+function resultHTML() {
+  const R = S.result;
+  const head = S.mode === 'boss' ? (R.win ? `Pokonujesz Bestię: ${B[S.boss].n}!` : `Porażka: wygrywa ${B[S.boss].n}`) : S.mode === 'solo' ? (R.win ? 'Misja wykonana!' : 'Cień był szybszy') : (R.winners.includes(0) ? (R.winners.length > 1 ? 'Remis!' : 'Wygrywasz partię!') : `Partię wygrywa ${R.winners.map(i => esc(S.players[i].name)).join(' i ')}`);
+  const last = series.played >= series.total;
+  return `<div class="overlay"><div class="panel"><h2>${head}</h2><div class="res">${S.players.map((p, i) => { const d = doneCount(p.m, p.got), t = total(p.m); return `<div class="${S.mode === 'riv' && R.winners.includes(i) ? 'w' : ''}"><span><b>${esc(p.name)}</b> · ${esc(p.role)} · ${d}/${t}${d === t ? ' ✅' : ''}${p.bp ? ' · Bestie +' + p.bp : ''}</span><b>${R.pts[i]} pkt</b></div>`; }).join('')}</div>
+  ${S.mode === 'solo' ? `<p>Cień zebrał ${S.cien} z ${S.cienMax} celów.</p>` : ''}${S.mode === 'boss' ? `<p>Życie Bestii: ${S.bossHP}/${S.bossMax} · Twoje życie: ${S.life}/${S.lifeMax} · pojawienia: ${S.bossApp}, odparte bez ran: ${S.bossRet}, pokonane sługi: ${S.servKills}.</p>` : ''}${S.challenge ? `<p>🎯 Wyzwanie (${CHAL[S.challenge].n}): ${S.players.map((p, i) => `${esc(p.name)} ${S.chalCnt[i]}`).join(' · ')}. Najlepsi dostają +3 pkt.</p>` : ''}
+  ${S.fresh && S.fresh.length ? `<div class="fresh"><b>Nowe odznaki i trofea:</b><br>${S.fresh.map(esc).join('<br>')}</div>` : ''}
+  ${series.total > 1 ? `<p><b>Seria po ${series.played} z ${series.total} partii:</b> ${standings().map(r => `${esc(r.name)} ${r.pts} pkt`).join(' · ')}</p>` : ''}
+  <div class="row"><button class="big" id="next">${last ? (series.total > 1 ? 'Ranking końcowy' : 'Zapisz wynik') : `Następna partia (${series.played + 1}/${series.total})`}</button><button class="ghost" id="quit2">Menu</button></div></div></div>`;
+}
+function finalHTML() {
+  const st = standings(), solo = series.mode !== 'riv', top = st.slice(0, 3);
+  return `<div class="overlay"><div class="panel"><h2>${solo ? `Wynik serii: ${st[0].wins} z ${series.total} ${series.mode === 'boss' ? 'wygranych walk' : 'misji'}` : (() => { const w = st.filter(r => r.place === 1); return w.length > 1 ? `Ex aequo: ${w.map(r => esc(r.name)).join(' i ')}` : w[0].me ? 'Wygrywasz serię!' : `Serię wygrywa ${esc(w[0].name)}`; })()}</h2>
+  ${solo ? '' : `<div class="podium">${[top[1], top[0], top[2]].map((r, k) => (r ? `<div class="p${Math.min(r.place, 3)}">${['🥇', '🥈', '🥉'][Math.min(r.place, 3) - 1]}<b>${esc(r.name)}</b>${r.pts} pkt</div>` : '<span></span>')).join('')}</div>`}
+  <div class="res">${st.map(r => `<div class="${r.place === 1 ? 'w' : ''}"><span>${r.place}. <b>${esc(r.name)}</b> · wygrane ${r.wins} · pełne misje ${r.full}</span><b>${r.pts} pkt</b></div>`).join('')}</div>
+  <p>Wynik zapisano w historii.</p>
+  <div class="row"><button class="big" id="again">Nowa seria</button><button class="ghost" id="quit2">Menu</button></div></div></div>`;
+}
+function rulesHTML() {
+  return `<div class="overlay"><div class="panel rules"><h2>Zasady</h2>
+  <h3>Cel</h3><p>Każdy losuje tajną misję, czyli swoją rolę (jest ich 24, niektóre role mają dwie wersje; w serii misje się nie powtarzają, dopóki starczy kart). Za każdy wykonany element misji dostajesz 2 pkt, za pełną misję +3, a za każdą kartę dołożoną do pokonanej Bestii +1. Remis w partii zostaje remisem. W serii przy równych punktach decydują wygrane partie, potem pełne misje, a gdy i to jest równe, miejsce jest ex aequo.</p>
+  <h3>Trofea, odznaki i wyzwania</h3><p>Kto pokona Bestię samodzielnie (sam dołoży wszystkie karty), dostaje +3 pkt i trofeum. Odznaki zdobywasz za pełne misje ról i za duże łowy w jednej partii. W rywalizacji możesz włączyć wyzwanie partii: losowa kategoria, a kto zdobędzie w niej najwięcej, dostaje +3 pkt. Zdobyte odznaki widać w menu.</p>
+  <h3>Walka z Bestią</h3><p>Grasz sam, a Twoją misją jest pokonanie jednej Bestii. Ona ma swoje życie, Ty swoje (zależnie od trudności). Na ręce masz 5 kart. Bestia jest kilka razy wtasowana w talię, więc pojawia się w losowych chwilach. Gdy przyjdzie, stoi 2–3 tury i trzeba zadać jej 3 albo 4 ciosy (Czarnemu Duchowi 2). Każda pasująca karta to cios i zabiera jej 1 życie. Pełne ciosy: Bestia wycofuje się bez szkody. Za każdy brakujący cios dostajesz ranę.</p><p><b>Sługi Bestii</b> (np. wilki Wilkołaka) są zaznaczone na czerwono. Sługa, którego nie pokonasz w ciągu jednej pełnej tury, zaczyna zadawać Ci 1 ranę na początku każdej kolejnej Twojej tury. Sług nie da się odrzucić ani wymienić. <b>Zioła</b> leczą: 1 zioło = +1 życie, a przy okazji wymieniasz stół (oprócz sług). <b>Złoto i diamenty</b> to pieniądze: 2 karty kupują broń działającą na Bestię. Leczenie i zakup zajmują cały ruch. Naraz możesz mieć tylko jedną kupioną broń: następną kupisz, gdy tę zużyjesz. Ruch <b>Wymień stół</b> odrzuca wszystkie karty ze środka oprócz sług i wykłada nowe (w tym trybie nie ma odrzucania pojedynczej karty ze środka). Zakup broni nie zmienia stołu. Wygrywasz, gdy życie Bestii spadnie do zera, a przegrywasz, gdy Twoje.</p>
+  <h3>Twoja tura: wybierz jeden ruch</h3><ul>
+  <li><b>Zdobądź:</b> zagraj pasujące karty akcji na cel ze środka. Siła celu mówi, ile kart trzeba zagrać naraz. Same Sieci łapią potwora żywcem.</li>
+  <li><b>Wymień:</b> jedna Twoja akcja za jedną akcję ze środka.</li>
+  <li><b>Odrzuć i dobierz:</b> odrzucasz jedną kartę z ręki i dobierasz nową.</li>
+  <li><b>Odrzuć ze środka:</b> jedna karta ze środka idzie na stos odrzuconych, wykładasz nową.</li>
+  <li><b>Walcz z Bestią:</b> dołóż do niej pasujące karty.</li></ul>
+  <p>Na koniec ruchu uzupełniasz rękę do 4 kart. Jeśli dobierzesz cel, pokazujesz go, odkładasz i dobierasz dalej. Jeśli na środku nie ma żadnego celu, wykłada się 6 nowych kart.</p>
+  <h3>Bestie</h3><p>Do talii trafia 5 losowych z 8 Bestii. Kiedy Bestia wyjdzie z talii, trafia do leża i chroni swoje cele, więc nikt ich nie zdobędzie. Gracze mają pełną rundę, żeby ją pokonać, sami albo wspólnie, dokładając pasujące karty. Dołożenie kart to pełny ruch. Za każdą dołożoną kartę dostajesz +1 pkt. Jeśli nikt jej nie pokona, Bestia zabiera graczom zdobyte karty (każda Bestia inne) i odchodzi. Najpierw bierze nadwyżkę, a karty potrzebne do misji dopiero wtedy, gdy nadwyżki brak. Przepadają wtedy zabrane karty i karty dołożone do walki.</p>
+  <h3>Koniec</h3><p>Kiedy ktoś wykona misję, runda jest dogrywana do końca. W solo wygrywasz, jeśli wykonasz misję, zanim Cień zbierze swoje cele. Po każdej Twojej turze odkrywasz kartę z talii, a jeśli to cel, zabiera go Cień.</p>
+  <h3>Seria</h3><p>Przed grą wybierasz liczbę partii. Misje losuje się w każdej partii od nowa, a ranking sumuje punkty. Wyniki skończonych serii zapisują się w historii na tym urządzeniu.</p>
+  <h3>Szczegóły karty</h3><p>Stuknij dowolną kartę, a potem „Szczegóły karty”, żeby zobaczyć, czym ją zdobyć i komu się przyda.</p>
+  <button class="big" id="close">Wracam</button></div></div>`;
+}
+function historyHTML() {
+  const h = LS.get('lowcy-history', []);
+  return `<div class="overlay"><div class="panel"><h2>Historia wyników</h2><div class="hist">${h.length ? h.slice().reverse().map(x => `<div><b>${esc(x.date)}</b> · ${x.mode === 'riv' ? x.n + ' graczy' : x.mode === 'boss' ? 'walka z Bestią' : 'solo'} · partie: ${x.games}<br>${x.rows.map((r, i) => `${i + 1}. ${esc(r.name)} ${r.pts} pkt (wygrane ${r.wins})`).join(' · ')}</div>`).join('') : '<div>Nie ma jeszcze skończonych serii.</div>'}</div>
+  <div class="row"><button class="big" id="close">Zamknij</button>${h.length ? '<button class="ghost" id="clearHist">Wyczyść historię</button>' : ''}</div></div></div>`;
+}
+function menuHTML() {
+  const resume = LS.get('lowcy-series', null);
+  const gw = n => (n === 1 ? 'partia' : n < 5 ? 'partie' : 'partii');
+  return `<div class="menu">
+    <div><h1>Łowcy i Bestie</h1>
+      <div class="fan">${['wilk', 'upior', 'miecz', 'diament', 'troll'].map(c => cardHTML(c)).join('')}</div>
+      <p class="lead">Karciana gra przygodowa. Wylosuj tajną misję, poluj na potwory i zbieraj zasoby szybciej niż rywale, a gdy z talii wyjdzie Bestia, zdecyduj, czy walczyć z nią razem z nimi.</p></div>
+    <div class="opts">
+      <div class="lbl">Twój nick</div><input id="nick" maxlength="14" autocomplete="off" placeholder="Ty" value="${esc(menu.nick || '')}">
+      <div class="lbl">Tryb</div><div class="row">${[['riv', 'Rywalizacja'], ['solo', 'Solo z Cieniem'], ['boss', 'Walka z Bestią']].map(([k, l]) => `<button class="chip ${menu.mode === k ? 'on' : ''}" data-mode="${k}">${l}</button>`).join('')}</div>
+      ${menu.mode === 'riv' ? `<div class="lbl">Rywale (boty)</div><div class="row">${[1, 2, 3].map(n => `<button class="chip ${menu.bots === n ? 'on' : ''}" data-bots="${n}">${n}</button>`).join('')}</div><div class="lbl">Wyzwanie partii (+3 pkt za najwięcej)</div><div class="row">${[[false, 'Nie'], [true, 'Tak']].map(([v, l]) => `<button class="chip ${!!menu.chal === v ? 'on' : ''}" data-chal="${v ? 1 : 0}">${l}</button>`).join('')}</div>` : menu.mode === 'boss' ? `<div class="lbl">Bestia</div><div class="row wrap">${[['random', '🎲 Losowa'], ...Object.entries(B).map(([k, b]) => [k, b.i + ' ' + b.n])].map(([k, l]) => `<button class="chip ${(menu.boss || 'random') === k ? 'on' : ''}" data-boss="${k}">${l}</button>`).join('')}</div><div class="lbl">Trudność (Twoje życie)</div><div class="row">${[['easy', 'Łatwa'], ['normal', 'Normalna'], ['hard', 'Trudna']].map(([k, l]) => `<button class="chip ${(menu.bossLvl || 'normal') === k ? 'on' : ''}" data-lvl="${k}">${l} · ❤️${BOSS_LVL[k]}</button>`).join('')}</div>` : `<div class="lbl">Trudność</div><div class="row">${DIFF.map(([v, l]) => `<button class="chip ${menu.diff === v ? 'on' : ''}" data-diff="${v}">${l}</button>`).join('')}</div>`}
+      <div class="lbl">Liczba partii w serii</div><div class="row">${[1, 3, 5, 10].map(n => `<button class="chip ${menu.games === n ? 'on' : ''}" data-games="${n}">${n}</button>`).join('')}</div>
+      <button class="big" id="start">Zagraj<small>${menu.mode === 'riv' ? `Ty i ${menu.bots} ${menu.bots === 1 ? 'bot' : 'boty'}${menu.chal ? ' · wyzwanie' : ''}` : menu.mode === 'boss' ? `${menu.boss && menu.boss !== 'random' ? B[menu.boss].n : 'losowa Bestia'} · ${{ easy: 'łatwa', normal: 'normalna', hard: 'trudna' }[menu.bossLvl || 'normal']}` : `Cień zbiera ${menu.diff} celów`} · ${menu.games} ${gw(menu.games)}</small></button>
+      ${resume ? `<button class="ghost" id="resume">▶ Dokończ serię (partia ${resume.series.played + (resume.S.over ? 0 : 1)}/${resume.series.total})</button>` : ''}
+      <div class="row"><button class="ghost" id="badges">🏅 Odznaki</button><button class="ghost" id="hist">🏆 Historia</button><button class="ghost" id="rules">📖 Zasady</button></div>
+    </div></div>`;
+}
+function render() {
+  let html = S ? gameHTML() : menuHTML();
+  if (S && S.notice && S.notice.length && !S.over) html += `<div class="overlay"><div class="panel"><h2>${S.notice[0].i} ${esc(S.notice[0].h)}</h2><p>${esc(S.notice[0].t)}</p><button class="big" id="okNotice">Rozumiem</button></div></div>`;
+  else if (S && S.over && !overlay) html += series.done ? finalHTML() : resultHTML();
+  if (overlay === 'rules') html += rulesHTML();
+  if (overlay === 'hist') html += historyHTML();
+  if (overlay === 'badges') html += badgesHTML();
+  if (overlay === 'detail' && S && focus) html += detailHTML();
+  if (overlay === 'loot' && S) html += lootHTML();
+  const ok = S && S.notice && S.notice.length && !S.over ? 'n' + S.notice.length + S.notice[0].h : (overlay || '') + (S && S.over ? 'over' + (series && series.played) : '');
+  if (ok === lastOk) html = html.split('<div class="overlay">').join('<div class="overlay still">');
+  lastOk = ok;
+  const keep = ['.game', '.side'].map(q => { const el = app.querySelector(q); return el ? el.scrollTop : 0; });
+  app.innerHTML = html;
+  ['.game', '.side'].forEach((q, k) => { const el = app.querySelector(q); if (el && keep[k]) el.scrollTop = keep[k]; });
+  if (S) { prevC = S.center.slice(); prevH = S.players[0].h.slice(); } else { prevC = []; prevH = []; }
+  const lg = document.getElementById('log'); if (lg) lg.scrollTop = lg.scrollHeight;
+  save();
+}
+function newSeries() {
+  const n = menu.mode === 'riv' ? 1 + menu.bots : 1;
+  series = { mode: menu.mode, total: menu.games, played: 0, results: [], names: [(menu.nick || '').trim() || 'Ty', ...['Borys', 'Ida', 'Rafał'].filter(x => x !== (menu.nick || '').trim())].slice(0, n), done: false, bots: menu.bots, diff: menu.diff, chal: !!menu.chal, boss: menu.boss || 'random', bossLvl: menu.bossLvl || 'normal' };
+  startGame();
+}
+function startGame() { series.usedRoles = series.usedRoles || []; S = newGame({ mode: series.mode, bots: series.bots, cienMax: series.diff, names: series.names, usedRoles: series.usedRoles, challenge: series.mode === 'riv' && series.chal, boss: series.boss && series.boss !== 'random' ? series.boss : null, bossLevel: series.bossLvl || 'normal' }); series.usedRoles.push(...S.players.map(p => p.rk)); if (series.usedRoles.length > Object.keys(ROLES).length - S.n) series.usedRoles = S.players.map(p => p.rk); sel = []; focus = null; clearMode = false; hint = ''; overlay = null; render(); runBots(); }
+function recordGame() {
+  if (!S.over || S.recorded) return;
+  S.recorded = true;
+  const R = S.result;
+  series.results.push({ pts: R.pts, winners: S.mode !== 'riv' ? (R.win ? [0] : []) : R.winners, full: S.players.map(p => need(p.m, p.got) === 0) });
+  series.played++;
+  awardBadges();
+}
+function awardBadges() {
+  const bd = Object.assign({ roles: {}, coll: {}, trophy: {}, boss: {}, chal: 0 }, LS.get('lowcy-badges', {}));
+  const fresh = [];
+  for (const e of S.events) {
+    if (e.k !== 'boss' && e.p !== 0) continue;
+    if (e.k === 'role') { if (!bd.roles[e.r]) fresh.push(`🎖️ Odznaka roli: ${e.r}`); bd.roles[e.r] = (bd.roles[e.r] || 0) + 1; }
+    if (e.k === 'coll') { if (!bd.coll[e.c]) fresh.push(`🎖️ ${COLL[e.c].n}`); bd.coll[e.c] = (bd.coll[e.c] || 0) + 1; }
+    if (e.k === 'trophy') { if (!bd.trophy[e.b]) fresh.push(`🏆 Trofeum: ${B[e.b].n}`); bd.trophy[e.b] = (bd.trophy[e.b] || 0) + 1; }
+    if (e.k === 'boss') { const k = e.b + ':' + e.lvl; if (!bd.boss[k]) fresh.push(`👑 Pogromca Bestii: ${B[e.b].n} (${LVLN[e.lvl]})`); bd.boss[k] = (bd.boss[k] || 0) + 1; }
+    if (e.k === 'chal') { if (!bd.chal) fresh.push('🎯 Mistrz wyzwań'); bd.chal++; }
+  }
+  LS.set('lowcy-badges', bd); S.fresh = fresh;
+}
+function badgesHTML() {
+  const bd = Object.assign({ roles: {}, coll: {}, trophy: {}, boss: {}, chal: 0 }, LS.get('lowcy-badges', {}));
+  const names = [...new Set(Object.keys(ROLES).map(roleName))];
+  const it = (ok, icon, name, desc) => `<div class="${ok ? '' : 'lock'}"><span class="bi">${ok ? icon : '🔒'}</span><span><b>${esc(name)}</b><small>${desc}</small></span></div>`;
+  const got = names.filter(n => bd.roles[n]).length + Object.keys(COLL).filter(k => bd.coll[k]).length + Object.keys(B).filter(b => bd.trophy[b]).length;
+  return `<div class="overlay"><div class="panel"><h2>Odznaki i trofea</h2><p>Zdobyte: <b>${got}</b> z ${names.length + Object.keys(COLL).length + Object.keys(B).length}${bd.chal ? ` · 🎯 wygrane wyzwania: ${bd.chal}` : ''}</p>
+  <h3>Odznaki ról</h3><p class="sub">Wykonaj pełną misję danej roli.</p><div class="badges">${names.map(n => it(bd.roles[n], '🎖️', n, bd.roles[n] ? `zdobyta ${bd.roles[n]}×` : 'pełna misja')).join('')}</div>
+  <h3>Odznaki łowów</h3><p class="sub">Zdobądź tyle w jednej partii.</p><div class="badges">${Object.entries(COLL).map(([k, c]) => it(bd.coll[k], '🎖️', c.n, c.d + (bd.coll[k] ? ` · ${bd.coll[k]}×` : ''))).join('')}</div>
+  <h3>Trofea Bestii</h3><p class="sub">Pokonaj Bestię samodzielnie. Korony za wygraną Walkę z Bestią na każdym poziomie trudności.</p><div class="badges">${Object.entries(B).map(([k, b]) => it(bd.trophy[k], b.i, b.n, (bd.trophy[k] ? `pokonana sama ${bd.trophy[k]}×` : 'pokonaj ją sam') + crowns(bd, k))).join('')}</div>
+  <button class="big" id="close">Zamknij</button></div></div>`;
+}
+const LVLN = { easy: 'łatwa', normal: 'normalna', hard: 'trudna' };
+function crowns(bd, k) { const has = l => bd.boss[k + ':' + l] || (l === 'normal' && bd.boss[k + ':3']) || (l === 'hard' && bd.boss[k + ':5']); return ['easy', 'normal', 'hard'].filter(has).map(l => ' · 👑 ' + LVLN[l]).join(''); }
+function finishSeries() {
+  series.done = true;
+  const h = LS.get('lowcy-history', []), d = new Date();
+  h.push({ date: d.toLocaleDateString('pl-PL') + ' ' + d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }), mode: series.mode, n: series.names.length, games: series.total, rows: standings() });
+  LS.set('lowcy-history', h.slice(-30));
+}
+function after() { if (S && S.over) recordGame(); }
+function act(fn) { const e = fn(); if (e) { hint = e; render(); return; } sel = []; focus = null; clearMode = false; hint = ''; after(); render(); runBots(); }
+function runBots() {
+  if (!S || S.over || busy || S.turn % S.n === 0 || (S.notice && S.notice.length)) return;
+  busy = true;
+  setTimeout(() => { busy = false; if (!S || S.over || S.turn % S.n === 0 || (S.notice && S.notice.length)) return render(); botMove(S); after(); render(); runBots(); }, 1300);
+}
+app.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.mode) { menu.mode = d.mode; return render(); }
+  if (d.bots) { menu.bots = +d.bots; return render(); }
+  if (d.diff) { menu.diff = +d.diff; return render(); }
+  if (d.games) { menu.games = +d.games; return render(); }
+  if (d.chal) { menu.chal = d.chal === '1'; return render(); }
+  if (d.boss) { menu.boss = d.boss; return render(); }
+  if (d.lvl) { menu.bossLvl = d.lvl; return render(); }
+  if (b.id === 'badges') { overlay = 'badges'; return render(); }
+  if (b.id === 'start' || b.id === 'again') { overlay = null; return newSeries(); }
+  if (b.id === 'resume') { const r = LS.get('lowcy-series', null); if (r) { S = r.S; series = r.series; overlay = null; render(); runBots(); } return; }
+  if (b.id === 'quit' || b.id === 'quit2') { S = null; overlay = null; if (series && series.done) series = null; return render(); }
+  if (b.id === 'rules') { overlay = 'rules'; return render(); }
+  if (b.id === 'hist') { overlay = 'hist'; return render(); }
+  if (b.id === 'clearHist') { LS.set('lowcy-history', []); return render(); }
+  if (b.id === 'close') { overlay = null; return render(); }
+  if (b.id === 'info') { overlay = focus ? 'detail' : 'loot'; render(); return; }
+  if (b.id === 'next') { if (series.played >= series.total) { finishSeries(); return render(); } return startGame(); }
+  if (b.id === 'okNotice') { S.notice.shift(); render(); return runBots(); }
+  if (!S || S.over) return;
+  const myTurn = S.turn % S.n === 0 && !(S.notice && S.notice.length);
+  if (d.h != null) {
+    const i = +d.h, was = myTurn ? sel.includes(i) : (focus && focus.k === 'h' && focus.i === i);
+    if (myTurn) { sel = was ? sel.filter(x => x !== i) : [...sel, i]; clearMode = false; }
+    focus = was ? (sel.length ? { k: 'h', i: sel[sel.length - 1] } : null) : { k: 'h', i };
+    hint = was && !sel.length ? 'Zaznaczenie zdjęte.' : ''; return render();
+  }
+  if (d.c != null) {
+    const ci = +d.c, c = S.center[ci];
+    if (!myTurn || (!clearMode && !sel.length)) { if (focus && focus.k === 'c' && focus.i === ci) { focus = null; hint = ''; return render(); } focus = { k: 'c', i: ci }; hint = T[c] ? `${T[c].n}: siła ${T[c].s}. Działa: ${Object.values(A).filter(a => a.f.includes(c)).map(a => a.n).join(', ')}.` : `${A[c].n}: zaznacz swoją kartę, żeby wymienić.`; return render(); }
+    if (clearMode) return act(() => doClear(S, 0, ci));
+    if (isAct(c)) { if (sel.length !== 1) { hint = 'Żeby wymienić, zaznacz jedną swoją kartę.'; return render(); } return act(() => doSwap(S, 0, sel[0], ci)); }
+    return act(() => doTake(S, 0, sel, ci));
+  }
+  if (d.b != null) { const li = +d.b, L = S.lair[li]; if (!myTurn || !sel.length) { if (focus && focus.k === 'b' && focus.i === li) { focus = null; hint = ''; return render(); } focus = { k: 'b', i: li }; hint = `${B[L.b].n}: potrzeba ${B[L.b].s} kart (${B[L.b].by.map(a => A[a].n).join(', ')}).`; return render(); } return act(() => doBeast(S, 0, sel, li)); }
+  if (b.id === 'disc' && myTurn) return act(() => doDiscard(S, 0, sel[0]));
+  if (b.id === 'refresh' && myTurn) return act(() => doRefresh(S));
+  if (b.id === 'heal' && myTurn) return act(() => doHeal(S));
+  if (d.buy && myTurn) return act(() => doBuy(S, d.buy));
+  if (b.id === 'clear' && myTurn) { clearMode = !clearMode; sel = []; hint = ''; return render(); }
+});
+app.addEventListener('input', e => { if (e.target.id === 'nick') { menu.nick = e.target.value.slice(0, 14); LS.set('lowcy-menu', menu); } });
+cloudInit();
+window.__t = { get S() { return S; }, render, runBots, after };
+const boot = dd => { if (dd?.menu) menu = dd.menu; if (dd?.S && dd?.series && !dd.series.done) { S = dd.S; series = dd.series; } render(); runBots(); };
+hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>
