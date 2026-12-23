@@ -250,7 +250,7 @@ function newGame({ mode, bots, cienMax = 16, names, usedRoles = [], challenge = 
   const bossKey = mode === 'boss' ? boss || shuffle(Object.keys(B).slice())[0] : null;
   if (mode !== 'boss') deck.push(...shuffle(Object.keys(B).slice()).slice(0, 5));
   else for (let i = 0; i < (globalThis.CARDS_OVR || BOSS_CARDS); i++) deck.push(bossKey);
-  const S = { mode, n, players, deck: shuffle(deck), disc: [], center: [], lair: [], gone: [], turn: 0, fin: -1, cien: 0, cienMax, log: [], over: false, result: null, events: [] };
+  const S = { mode, n, players, deck: shuffle(deck), disc: [], center: [], lair: [], gone: [], turn: 0, fin: -1, cien: 0, cienMax, cienRate: globalThis.CIEN_RATE ?? cienMax, cAcc: 0, cgot: [], log: [], over: false, result: null, events: [] };
   if (mode === 'riv' && challenge) { S.challenge = shuffle(Object.keys(CHAL).slice())[0]; log(S, `🎯 Wyzwanie: ${CHAL[S.challenge].n}. Kto zdobędzie najwięcej, dostaje +3 pkt.`); }
   if (mode === 'boss') { S.boss = bossKey; S.bossLevel = bossLevel; S.lifeMax = S.life = (globalThis.LIFE_LVL || BOSS_LVL)[bossLevel] || 10; S.bossMax = S.bossHP = bossHpOf(S.boss); S.bossApp = 0; S.bossRet = 0; S.wounds = 0; S.servKills = 0; S.healed = 0; S.bought = 0; log(S, `🐾 Polujesz na: ${B[S.boss].n}. Sługi Bestii: ${servOf(S).map(t => T[t].n).join(', ')}.`); }
   refill(S, -1);
@@ -353,6 +353,7 @@ function doDiscard(S, pi, hi) {
   fillHand(S, p); log(S, `${p.name}: odrzuca ${A[a].n} i dobiera.`); return endTurn(S);
 }
 function doClear(S, pi, ci) {
+  if (S.mode === 'solo') return 'W treningu użyj „Wymień stół”.';
   if (servOf(S).includes(S.center[ci])) return `Sługi Bestii nie da się odrzucić: trzeba go pokonać.`;
   const p = S.players[pi]; const c = S.center.splice(ci, 1)[0]; if (S.cAge) S.cAge.splice(ci, 1); S.disc.push(c);
   refill(S); log(S, `${p.name}: odrzuca ze środka ${label(c) || A[c].n}.`); return endTurn(S);
@@ -361,7 +362,7 @@ function canHeal(S) { const p = S.players[0]; if (S.mode !== 'boss') return 'Tyl
 function doHeal(S, pi = 0) { const e = canHeal(S); if (e) return e; const p = S.players[pi]; p.got.splice(p.got.findIndex(g => g.t === 'ziola'), 1); S.life++; S.healed++; swapTable(S); log(S, `🌿 ${p.name} leczy się ziołami (życie ${S.life}/${S.lifeMax}) i wymienia stół.`); return endTurn(S); }
 const cntH = (p, a) => p.h.filter(x => x === a).length;
 function heldBuy(S, p) { const b = S.buyHeld; if (b && cntH(p, b.a) >= b.n) return b.a; S.buyHeld = null; return null; }
-function canRefresh(S) { if (S.mode !== 'boss') return 'Tylko w walce z Bestią.'; if (!S.center.some(c => !servOf(S).includes(c))) return 'Na stole są same sługi.'; return null; }
+function canRefresh(S) { if (S.mode !== 'boss' && S.mode !== 'solo') return 'Tylko w walce z Bestią i w treningu.'; if (!S.center.some(c => !servOf(S).includes(c))) return 'Na stole są same sługi.'; return null; }
 function swapTable(S) { const keep = [], age = []; S.center.forEach((c, i) => { if (servOf(S).includes(c)) { keep.push(c); age.push(S.cAge[i]); } else S.disc.push(c); }); S.center = keep; S.cAge = age; refill(S); }
 function doRefresh(S, pi = 0) { const e = canRefresh(S); if (e) return e; const keep = [], age = []; S.center.forEach((c, i) => { if (servOf(S).includes(c)) { keep.push(c); age.push(S.cAge[i]); } else S.disc.push(c); }); S.center = keep; S.cAge = age; refill(S); log(S, `♻️ ${S.players[pi].name} wymienia stół.`); return endTurn(S); }
 function canBuy(S, a, pi = 0) { const p = S.players[pi]; if (S.mode !== 'boss') return 'Tylko w walce z Bestią.'; if (!B[S.boss].by.includes(a)) return `${A[a].n} nie działa na Bestię.`; { const hb = heldBuy(S, p); if (hb) return `Masz już kupioną broń (${A[hb].n}): najpierw ją zużyj.`; } if (p.got.filter(g => isTreasure(g.t)).length < BUY_COST) return `Potrzebujesz ${BUY_COST} kart złota lub diamentów.`; if (p.h.length >= handOf(S) + 2) return 'Masz pełną rękę.'; if (!S.deck.includes(a) && !S.disc.includes(a)) return `Brak wolnej karty: ${A[a].n}.`; return null; }
@@ -400,10 +401,14 @@ function doBeast(S, pi, idxs, li) {
 function endTurn(S) {
   if (S.mode === 'solo') {
     if (S.fin >= 0) return finish(S);
-    const c = draw(S);
-    if (c && isTgt(c)) { S.cien++; log(S, `🌘 Cień zabiera: ${T[c].n} (${S.cien}/${S.cienMax}).`); }
-    else if (c) S.disc.push(c);
-    if (S.cien >= S.cienMax) return finish(S);
+    S.cAcc += S.cienRate;
+    while (S.cAcc >= 1 && !S.over) {
+      S.cAcc -= 1; const c = draw(S); if (!c) break;
+      const m = S.players[0].m, n0 = need(m, S.cgot);
+      if (isTgt(c) && need(m, [...S.cgot, { t: c, live: false }]) < n0) { S.cgot.push({ t: c, live: false }); S.cien = doneCount(m, S.cgot); log(S, `🌘 Cień zdobywa: ${T[c].n} (${S.cien}/${total(m)}).`); }
+      else { S.disc.push(c); }
+      if (need(m, S.cgot) === 0) { S.cwin = true; log(S, '🌘 Cień pierwszy wykonuje misję.'); return finish(S); }
+    }
   }
   S.turn++;
   if (S.mode !== 'solo' && S.fin >= 0 && S.turn % S.n === 0) return finish(S);
@@ -478,6 +483,7 @@ function botMove(S) {
   const hi = p.h.findIndex(a => !wanted.has(a));
   if (ci >= 0 && hi >= 0) return doSwap(S, pi, hi, ci);
   if (S.mode === 'boss' && S.lair.length && hi >= 0) return doDiscard(S, pi, hi);
+  if (S.mode === 'solo' && !S.center.some(c => !bl.has(c) && wantT(p, c))) return doRefresh(S, pi);
   if (!S.center.some(c => !bl.has(c) && wantT(p, c))) { const k = S.center.findIndex(isTgt); return doClear(S, pi, k >= 0 ? k : 0); }
   return doDiscard(S, pi, hi >= 0 ? hi : 0);
 }
@@ -501,7 +507,7 @@ async function cloudFlush(k) {
   while (cloudPend[k]) { cloudPend[k] = false; try { await cloudDb.doc(`data/users/${cloudUid}/${k}`).set({ v: JSON.stringify(memLS[k] ?? null), t: Date.now() }); } catch (e) { console.log('zapis w chmurze nieudany', k, e && e.message); } }
   cloudBusy[k] = false;
 }
-function mergeBadges(a, b) { const out = { roles: {}, coll: {}, trophy: {}, boss: {}, chal: Math.max(a.chal || 0, b.chal || 0) }; for (const g of ['roles', 'coll', 'trophy', 'boss']) for (const src of [a[g] || {}, b[g] || {}]) for (const [k, v] of Object.entries(src)) out[g][k] = Math.max(out[g][k] || 0, v); return out; }
+function mergeBadges(a, b) { const out = { roles: {}, coll: {}, trophy: {}, boss: {}, train: {}, duel: {}, chal: Math.max(a.chal || 0, b.chal || 0) }; for (const g of ['roles', 'coll', 'trophy', 'boss', 'train', 'duel']) for (const src of [a[g] || {}, b[g] || {}]) for (const [k, v] of Object.entries(src)) out[g][k] = Math.max(out[g][k] || 0, v); return out; }
 function mergeHistory(a, b) { const seen = new Set(a.map(x => JSON.stringify(x))); return a.concat(b.filter(x => !seen.has(JSON.stringify(x)))).slice(-30); }
 async function cloudInit() {
   if (!window.claude || !window.claude.use) return;
@@ -527,11 +533,12 @@ async function cloudInit() {
     if (!S) render();
   } catch (e) { console.log('chmura niedostępna', e && e.message); }
 }
-const DIFF = [[20, 'łatwy'], [18, 'normalny'], [16, 'trudny']];
+const DIFF = [[1, 'łatwy'], [1.5, 'normalny'], [2, 'trudny']];
 const CATN = { c: 'Cielesny', n: 'Nieumarły', z: 'Zasób' };
 let S = null, series = null, sel = [], focus = null, clearMode = false, hint = '', overlay = null, busy = false;
 let menu = LS.get('lowcy-menu', { mode: 'riv', bots: 2, diff: 18, games: 3 });
-if (!DIFF.some(([v]) => v === menu.diff)) menu.diff = 18;
+if (!DIFF.some(([v]) => v === menu.diff)) menu.diff = 1.5;
+if (!(menu.duel >= 1 && menu.duel <= 5)) menu.duel = 3;
 if (!menu.games) menu.games = 3;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const save = () => { hot?.snapshot(() => ({ S, series, menu })); if (series && series.done) LS.set('lowcy-series', null); else if (series && S) LS.set('lowcy-series', { S, series }); LS.set('lowcy-menu', menu); };
@@ -569,10 +576,10 @@ function gameHTML() {
   const isF = (k, i) => (focus && focus.k === k && focus.i === i ? 'focus' : '');
   const centerCards = Array.from({ length: 6 }, (_, ci) => { const c = S.center[ci]; if (!c) return cardHTML(null); const h = cardHTML(c, [bl.has(c) ? 'lock' : '', !clearMode && (fitT(c) || (isAct(c) && sel.length === 1)) ? 'fit' : '', isF('c', ci), prevC[ci] !== c ? 'new' : ''].join(' '), `data-c="${ci}"`); return bl.has(c) ? h.replace(/<\/button>$/, '<span class="lockt">chroniony</span></button>') : servOf(S).includes(c) ? h.replace('class="card ', 'class="card serv ').replace(/<\/button>$/, '<span class="servt">sługa 🩸</span></button>') : h; }).join('');
   const ln = S.lair.length, lair = ln ? `<div class="lairslot ${ln > 1 ? 'two' : ''} ${ln > 2 ? 'many' : ''}" style="--n:${ln};--r:${Math.ceil(ln / 2)}">${S.lair.map((L, li) => beastHTML(L, li, [fitB(L) ? 'fit' : '', isF('b', li)].join(' '))).join('')}</div>` : `<div class="slot">Leże<br>Bestii</div>`;
-  const g = series && series.total > 1 ? ` · partia <b>${series.played + 1}/${series.total}</b>` : '';
+  const g = series && series.total > 1 ? (isDuel() ? (() => { const d = duelScore(); return ` · pojedynek do ${series.total}: <b>${d.me}:${d.cien}</b>`; })() : ` · partia <b>${series.played + 1}/${series.total}</b>`) : '';
   return `<div class="game">
     <div class="side">${missionHTML(me)}
-      <div class="players">${S.players.map((p, i) => `<div class="pl ${S.turn % S.n === i && !S.over ? 'cur' : ''}"><span>${esc(p.name)}${p.bot ? ' 🤖' : ''}</span><span>🃏${p.got.length}${p.bp ? ' ⚔️' + p.bp : ''}</span></div>`).join('')}${S.mode === 'solo' ? `<div class="pl"><span>🌘 Cień</span><span>${S.cien}/${S.cienMax}</span></div>` : ''}${S.mode === 'boss' ? `<div class="pl hpbar"><span>${B[S.boss].i} życie Bestii</span><span>${S.bossHP}/${S.bossMax}</span><i style="width:${100 * S.bossHP / S.bossMax}%"></i></div><div class="pl hpbar me"><span>❤️ Twoje życie</span><span>${S.life}/${S.lifeMax}</span><i style="width:${100 * S.life / S.lifeMax}%"></i></div>` : ''}${S.challenge ? `<div class="pl"><span>🎯 ${CHAL[S.challenge].n}</span><span>${S.players[0].got.filter(CHAL[S.challenge].f).length}</span></div>` : ''}</div>
+      <div class="players">${S.players.map((p, i) => `<div class="pl ${S.turn % S.n === i && !S.over ? 'cur' : ''}"><span>${esc(p.name)}${p.bot ? ' 🤖' : ''}</span><span>🃏${p.got.length}${p.bp ? ' ⚔️' + p.bp : ''}</span></div>`).join('')}${S.mode === 'solo' ? `<div class="pl"><span>🌘 Cień</span><span>${S.cien}/${total(S.players[0].m)}</span></div>` : ''}${S.mode === 'boss' ? `<div class="pl hpbar"><span>${B[S.boss].i} życie Bestii</span><span>${S.bossHP}/${S.bossMax}</span><i style="width:${100 * S.bossHP / S.bossMax}%"></i></div><div class="pl hpbar me"><span>❤️ Twoje życie</span><span>${S.life}/${S.lifeMax}</span><i style="width:${100 * S.life / S.lifeMax}%"></i></div>` : ''}${S.challenge ? `<div class="pl"><span>🎯 ${CHAL[S.challenge].n}</span><span>${S.players[0].got.filter(CHAL[S.challenge].f).length}</span></div>` : ''}</div>
       <div class="logbox" id="log">${S.log.slice(-25).map(l => `<div>${esc(l)}</div>`).join('')}</div>
     </div>
     <div class="main">
@@ -583,7 +590,7 @@ function gameHTML() {
         <div class="acts">
           <button class="btn" id="info">ℹ️ Szczegóły</button>
           <button class="btn" id="disc" ${myTurn && sel.length === 1 ? '' : 'disabled'}>Odrzuć zaznaczoną i dobierz</button>
-          ${S.mode === 'boss' ? `<button class="btn" id="refresh" ${myTurn && !canRefresh(S) ? '' : 'disabled'}>♻️ Wymień stół</button>` : ''}${S.mode === 'boss' ? '' : `<button class="btn ${clearMode ? 'go' : ''}" id="clear" ${myTurn ? '' : 'disabled'}>${clearMode ? 'Anuluj' : 'Odrzuć kartę ze środka'}</button>`}
+          ${S.mode !== 'riv' ? `<button class="btn" id="refresh" ${myTurn && !canRefresh(S) ? '' : 'disabled'}>♻️ Wymień stół</button>` : ''}${S.mode !== 'riv' ? '' : `<button class="btn ${clearMode ? 'go' : ''}" id="clear" ${myTurn ? '' : 'disabled'}>${clearMode ? 'Anuluj' : 'Odrzuć kartę ze środka'}</button>`}
         </div>
       </div>
     </div></div>`;
@@ -635,21 +642,21 @@ function standings() {
 }
 function resultHTML() {
   const R = S.result;
-  const head = S.mode === 'boss' ? (R.win ? `Pokonujesz Bestię: ${B[S.boss].n}!` : `Porażka: wygrywa ${B[S.boss].n}`) : S.mode === 'solo' ? (R.win ? 'Misja wykonana!' : 'Cień był szybszy') : (R.winners.includes(0) ? (R.winners.length > 1 ? 'Remis!' : 'Wygrywasz partię!') : `Partię wygrywa ${R.winners.map(i => esc(S.players[i].name)).join(' i ')}`);
-  const last = series.played >= series.total;
+  const head = S.mode === 'boss' ? (R.win ? `Pokonujesz Bestię: ${B[S.boss].n}!` : `Porażka: wygrywa ${B[S.boss].n}`) : S.mode === 'solo' ? (R.win ? 'Jesteś szybszy od Cienia!' : 'Cień był szybszy') : (R.winners.includes(0) ? (R.winners.length > 1 ? 'Remis!' : 'Wygrywasz partię!') : `Partię wygrywa ${R.winners.map(i => esc(S.players[i].name)).join(' i ')}`);
+  const last = seriesOver();
   return `<div class="overlay"><div class="panel"><h2>${head}</h2><div class="res">${S.players.map((p, i) => { const d = doneCount(p.m, p.got), t = total(p.m); return `<div class="${S.mode === 'riv' && R.winners.includes(i) ? 'w' : ''}"><span><b>${esc(p.name)}</b> · ${esc(p.role)} · ${d}/${t}${d === t ? ' ✅' : ''}${p.bp ? ' · Bestie +' + p.bp : ''}</span><b>${R.pts[i]} pkt</b></div>`; }).join('')}</div>
-  ${S.mode === 'solo' ? `<p>Cień zebrał ${S.cien} z ${S.cienMax} celów.</p>` : ''}${S.mode === 'boss' ? `<p>Życie Bestii: ${S.bossHP}/${S.bossMax} · Twoje życie: ${S.life}/${S.lifeMax} · pojawienia: ${S.bossApp}, odparte bez ran: ${S.bossRet}, pokonane sługi: ${S.servKills}.</p>` : ''}${S.challenge ? `<p>🎯 Wyzwanie (${CHAL[S.challenge].n}): ${S.players.map((p, i) => `${esc(p.name)} ${S.chalCnt[i]}`).join(' · ')}. Najlepsi dostają +3 pkt.</p>` : ''}
+  ${S.mode === 'solo' ? `<p>Cień miał tę samą misję i wykonał ${S.cien} z ${total(S.players[0].m)}.${series.total > 1 ? (() => { const d = duelScore(); return ` <b>Pojedynek do ${series.total}: Ty ${d.me} : ${d.cien} Cień.</b>`; })() : ''}</p>` : ''}${S.mode === 'boss' ? `<p>Życie Bestii: ${S.bossHP}/${S.bossMax} · Twoje życie: ${S.life}/${S.lifeMax} · pojawienia: ${S.bossApp}, odparte bez ran: ${S.bossRet}, pokonane sługi: ${S.servKills}.</p>` : ''}${S.challenge ? `<p>🎯 Wyzwanie (${CHAL[S.challenge].n}): ${S.players.map((p, i) => `${esc(p.name)} ${S.chalCnt[i]}`).join(' · ')}. Najlepsi dostają +3 pkt.</p>` : ''}
   ${S.fresh && S.fresh.length ? `<div class="fresh"><b>Nowe odznaki i trofea:</b><br>${S.fresh.map(esc).join('<br>')}</div>` : ''}
-  ${series.total > 1 ? `<p><b>Seria po ${series.played} z ${series.total} partii:</b> ${standings().map(r => `${esc(r.name)} ${r.pts} pkt`).join(' · ')}</p>` : ''}
-  <div class="row"><button class="big" id="next">${last ? (series.total > 1 ? 'Ranking końcowy' : 'Zapisz wynik') : `Następna partia (${series.played + 1}/${series.total})`}</button><button class="ghost" id="quit2">Menu</button></div></div></div>`;
+  ${series.total > 1 && !isDuel() ? `<p><b>Seria po ${series.played} z ${series.total} partii:</b> ${standings().map(r => `${esc(r.name)} ${r.pts} pkt`).join(' · ')}</p>` : ''}
+  <div class="row"><button class="big" id="next">${last ? (series.total > 1 ? (isDuel() ? 'Wynik pojedynku' : 'Ranking końcowy') : 'Zapisz wynik') : isDuel() ? 'Następna partia' : `Następna partia (${series.played + 1}/${series.total})`}</button><button class="ghost" id="quit2">Menu</button></div></div></div>`;
 }
 function finalHTML() {
   const st = standings(), solo = series.mode !== 'riv', top = st.slice(0, 3);
-  return `<div class="overlay"><div class="panel"><h2>${solo ? `Wynik serii: ${st[0].wins} z ${series.total} ${series.mode === 'boss' ? 'wygranych walk' : 'misji'}` : (() => { const w = st.filter(r => r.place === 1); return w.length > 1 ? `Ex aequo: ${w.map(r => esc(r.name)).join(' i ')}` : w[0].me ? 'Wygrywasz serię!' : `Serię wygrywa ${esc(w[0].name)}`; })()}</h2>
+  return `<div class="overlay"><div class="panel"><h2>${isDuel() ? (() => { const d = duelScore(); return d.me > d.cien ? `Wygrywasz pojedynek ${d.me}:${d.cien}!` : `Cień wygrywa pojedynek ${d.cien}:${d.me}`; })() : solo ? `Wynik serii: ${st[0].wins} z ${series.total} ${series.mode === 'boss' ? 'wygranych walk' : 'misji'}` : (() => { const w = st.filter(r => r.place === 1); return w.length > 1 ? `Ex aequo: ${w.map(r => esc(r.name)).join(' i ')}` : w[0].me ? 'Wygrywasz serię!' : `Serię wygrywa ${esc(w[0].name)}`; })()}</h2>
   ${solo ? '' : `<div class="podium">${[top[1], top[0], top[2]].map((r, k) => (r ? `<div class="p${Math.min(r.place, 3)}">${['🥇', '🥈', '🥉'][Math.min(r.place, 3) - 1]}<b>${esc(r.name)}</b>${r.pts} pkt</div>` : '<span></span>')).join('')}</div>`}
-  <div class="res">${st.map(r => `<div class="${r.place === 1 ? 'w' : ''}"><span>${r.place}. <b>${esc(r.name)}</b> · wygrane ${r.wins} · pełne misje ${r.full}</span><b>${r.pts} pkt</b></div>`).join('')}</div>
+  ${isDuel() ? (() => { const d = duelScore(); return `<div class="res"><div class="${d.me > d.cien ? 'w' : ''}"><span><b>${esc(series.names[0])}</b></span><b>${d.me} wygrane</b></div><div class="${d.cien > d.me ? 'w' : ''}"><span><b>🌘 Cień</b></span><b>${d.cien} wygrane</b></div></div>`; })() : `<div class="res">${st.map(r => `<div class="${r.place === 1 ? 'w' : ''}"><span>${r.place}. <b>${esc(r.name)}</b> · wygrane ${r.wins} · pełne misje ${r.full}</span><b>${r.pts} pkt</b></div>`).join('')}</div>`}
   <p>Wynik zapisano w historii.</p>
-  <div class="row"><button class="big" id="again">Nowa seria</button><button class="ghost" id="quit2">Menu</button></div></div></div>`;
+  <div class="row"><button class="big" id="again">${isDuel() ? "Nowy pojedynek" : "Nowa seria"}</button><button class="ghost" id="quit2">Menu</button></div></div></div>`;
 }
 function rulesHTML() {
   return `<div class="overlay"><div class="panel rules"><h2>Zasady</h2>
@@ -664,14 +671,14 @@ function rulesHTML() {
   <li><b>Walcz z Bestią:</b> dołóż do niej pasujące karty.</li></ul>
   <p>Na koniec ruchu uzupełniasz rękę do 4 kart. Jeśli dobierzesz cel, pokazujesz go, odkładasz i dobierasz dalej. Jeśli na środku nie ma żadnego celu, wykłada się 6 nowych kart.</p>
   <h3>Bestie</h3><p>Do talii trafia 5 losowych z 8 Bestii. Kiedy Bestia wyjdzie z talii, trafia do leża i chroni swoje cele, więc nikt ich nie zdobędzie. Gracze mają pełną rundę, żeby ją pokonać, sami albo wspólnie, dokładając pasujące karty. Dołożenie kart to pełny ruch. Za każdą dołożoną kartę dostajesz +1 pkt. Jeśli nikt jej nie pokona, Bestia zabiera graczom zdobyte karty (każda Bestia inne) i odchodzi. Najpierw bierze nadwyżkę, a karty potrzebne do misji dopiero wtedy, gdy nadwyżki brak. Przepadają wtedy zabrane karty i karty dołożone do walki.</p>
-  <h3>Koniec</h3><p>Kiedy ktoś wykona misję, runda jest dogrywana do końca. W solo wygrywasz, jeśli wykonasz misję, zanim Cień zbierze swoje cele. Po każdej Twojej turze odkrywasz kartę z talii, a jeśli to cel, zabiera go Cień.</p>
+  <h3>Koniec</h3><p>Kiedy ktoś wykona misję, runda jest dogrywana do końca. Trening z Cieniem: Cień ma tę samą misję co Ty. Po Twojej turze odkrywa karty z talii (na łatwym 1, na normalnym 1 albo 2, na trudnym 2) i zatrzymuje te, które przybliżają go do misji. Partię wygrywa ten, kto pierwszy wykona misję. Pojedynek wygrywa ten, kto pierwszy zdobędzie wybraną liczbę wygranych partii. W treningu zamiast odrzucania jednej karty jest „Wymień stół”. Za trening dostajesz sprawności treningowe, a odznaki ról, łowów i trofea Bestii zdobywa się w rywalizacji i w walce z Bestią.</p>
   <h3>Seria</h3><p>Przed grą wybierasz liczbę partii. Misje losuje się w każdej partii od nowa, a ranking sumuje punkty. Wyniki skończonych serii zapisują się w historii na tym urządzeniu.</p>
   <h3>Szczegóły karty</h3><p>Stuknij dowolną kartę, a potem „Szczegóły karty”, żeby zobaczyć, czym ją zdobyć i komu się przyda.</p>
   <button class="big" id="close">Wracam</button></div></div>`;
 }
 function historyHTML() {
   const h = LS.get('lowcy-history', []);
-  return `<div class="overlay"><div class="panel"><h2>Historia wyników</h2><div class="hist">${h.length ? h.slice().reverse().map(x => `<div><b>${esc(x.date)}</b> · ${x.mode === 'riv' ? x.n + ' graczy' : x.mode === 'boss' ? 'walka z Bestią' : 'solo'} · partie: ${x.games}<br>${x.rows.map((r, i) => `${i + 1}. ${esc(r.name)} ${r.pts} pkt (wygrane ${r.wins})`).join(' · ')}</div>`).join('') : '<div>Nie ma jeszcze skończonych serii.</div>'}</div>
+  return `<div class="overlay"><div class="panel"><h2>Historia wyników</h2><div class="hist">${h.length ? h.slice().reverse().map(x => `<div><b>${esc(x.date)}</b> · ${x.mode === 'riv' ? x.n + ' graczy' : x.mode === 'boss' ? 'walka z Bestią' : 'trening z Cieniem'} · ${x.mode === 'solo' ? (x.games > 1 ? 'pojedynek do ' + x.games : '1 partia') + (x.duel ? ' · ' + x.duel : '') : 'partie: ' + x.games}<br>${x.rows.map((r, i) => `${i + 1}. ${esc(r.name)} ${r.pts} pkt (wygrane ${r.wins})`).join(' · ')}</div>`).join('') : '<div>Nie ma jeszcze skończonych serii.</div>'}</div>
   <div class="row"><button class="big" id="close">Zamknij</button>${h.length ? '<button class="ghost" id="clearHist">Wyczyść historię</button>' : ''}</div></div></div>`;
 }
 function menuHTML() {
@@ -683,11 +690,11 @@ function menuHTML() {
       <p class="lead">Karciana gra przygodowa. Wylosuj tajną misję, poluj na potwory i zbieraj zasoby szybciej niż rywale, a gdy z talii wyjdzie Bestia, zdecyduj, czy walczyć z nią razem z nimi.</p></div>
     <div class="opts">
       <div class="lbl">Twój nick</div><input id="nick" maxlength="14" autocomplete="off" placeholder="Ty" value="${esc(menu.nick || '')}">
-      <div class="lbl">Tryb</div><div class="row">${[['riv', 'Rywalizacja'], ['solo', 'Solo z Cieniem'], ['boss', 'Walka z Bestią']].map(([k, l]) => `<button class="chip ${menu.mode === k ? 'on' : ''}" data-mode="${k}">${l}</button>`).join('')}</div>
+      <div class="lbl">Tryb</div><div class="row">${[['riv', 'Rywalizacja'], ['solo', 'Trening z Cieniem'], ['boss', 'Walka z Bestią']].map(([k, l]) => `<button class="chip ${menu.mode === k ? 'on' : ''}" data-mode="${k}">${l}</button>`).join('')}</div>
       ${menu.mode === 'riv' ? `<div class="lbl">Rywale (boty)</div><div class="row">${[1, 2, 3].map(n => `<button class="chip ${menu.bots === n ? 'on' : ''}" data-bots="${n}">${n}</button>`).join('')}</div><div class="lbl">Wyzwanie partii (+3 pkt za najwięcej)</div><div class="row">${[[false, 'Nie'], [true, 'Tak']].map(([v, l]) => `<button class="chip ${!!menu.chal === v ? 'on' : ''}" data-chal="${v ? 1 : 0}">${l}</button>`).join('')}</div>` : menu.mode === 'boss' ? `<div class="lbl">Bestia</div><div class="row wrap">${[['random', '🎲 Losowa'], ...Object.entries(B).map(([k, b]) => [k, b.i + ' ' + b.n])].map(([k, l]) => `<button class="chip ${(menu.boss || 'random') === k ? 'on' : ''}" data-boss="${k}">${l}</button>`).join('')}</div><div class="lbl">Trudność (Twoje życie)</div><div class="row">${[['easy', 'Łatwa'], ['normal', 'Normalna'], ['hard', 'Trudna']].map(([k, l]) => `<button class="chip ${(menu.bossLvl || 'normal') === k ? 'on' : ''}" data-lvl="${k}">${l} · ❤️${BOSS_LVL[k]}</button>`).join('')}</div>` : `<div class="lbl">Trudność</div><div class="row">${DIFF.map(([v, l]) => `<button class="chip ${menu.diff === v ? 'on' : ''}" data-diff="${v}">${l}</button>`).join('')}</div>`}
-      <div class="lbl">Liczba partii w serii</div><div class="row">${[1, 3, 5, 10].map(n => `<button class="chip ${menu.games === n ? 'on' : ''}" data-games="${n}">${n}</button>`).join('')}</div>
-      <button class="big" id="start">Zagraj<small>${menu.mode === 'riv' ? `Ty i ${menu.bots} ${menu.bots === 1 ? 'bot' : 'boty'}${menu.chal ? ' · wyzwanie' : ''}` : menu.mode === 'boss' ? `${menu.boss && menu.boss !== 'random' ? B[menu.boss].n : 'losowa Bestia'} · ${{ easy: 'łatwa', normal: 'normalna', hard: 'trudna' }[menu.bossLvl || 'normal']}` : `Cień zbiera ${menu.diff} celów`} · ${menu.games} ${gw(menu.games)}</small></button>
-      ${resume ? `<button class="ghost" id="resume">▶ Dokończ serię (partia ${resume.series.played + (resume.S.over ? 0 : 1)}/${resume.series.total})</button>` : ''}
+      ${menu.mode === 'solo' ? `<div class="lbl">Pojedynek</div><div class="row wrap">${[1, 2, 3, 4, 5].map(n => `<button class="chip ${menu.duel === n ? 'on' : ''}" data-duel="${n}">${n === 1 ? '1 partia' : 'do ' + n}</button>`).join('')}</div>${(() => { const dd = (LS.get('lowcy-badges', {}).duel) || {}; return dd.n ? `<div class="sub">Pojedynki z Cieniem: ${dd.n} · Ty ${dd.me || 0} · Cień ${dd.cien || 0}</div>` : ''; })()}` : `<div class="lbl">Liczba partii w serii</div><div class="row">${[1, 3, 5, 10].map(n => `<button class="chip ${menu.games === n ? 'on' : ''}" data-games="${n}">${n}</button>`).join('')}</div>`}
+      <button class="big" id="start">Zagraj<small>${menu.mode === 'riv' ? `Ty i ${menu.bots} ${menu.bots === 1 ? 'bot' : 'boty'}${menu.chal ? ' · wyzwanie' : ''}` : menu.mode === 'boss' ? `${menu.boss && menu.boss !== 'random' ? B[menu.boss].n : 'losowa Bestia'} · ${{ easy: 'łatwa', normal: 'normalna', hard: 'trudna' }[menu.bossLvl || 'normal']}` : `Cień ${(DIFF.find(([v]) => v === menu.diff) || [0, ''])[1]}`} · ${menu.mode === 'solo' ? (menu.duel > 1 ? 'do ' + menu.duel + ' wygranych' : '1 partia') : menu.games + ' ' + gw(menu.games)}</small></button>
+      ${resume ? `<button class="ghost" id="resume">▶ Dokończ ${resume.series.mode === 'solo' ? 'pojedynek z Cieniem' : `serię (partia ${resume.series.played + (resume.S.over ? 0 : 1)}/${resume.series.total})`}</button>` : ''}
       <div class="row"><button class="ghost" id="badges">🏅 Odznaki</button><button class="ghost" id="hist">🏆 Historia</button><button class="ghost" id="rules">📖 Zasady</button></div>
     </div></div>`;
 }
@@ -712,21 +719,37 @@ function render() {
 }
 function newSeries() {
   const n = menu.mode === 'riv' ? 1 + menu.bots : 1;
-  series = { mode: menu.mode, total: menu.games, played: 0, results: [], names: [(menu.nick || '').trim() || 'Ty', ...['Borys', 'Ida', 'Rafał'].filter(x => x !== (menu.nick || '').trim())].slice(0, n), done: false, bots: menu.bots, diff: menu.diff, chal: !!menu.chal, boss: menu.boss || 'random', bossLvl: menu.bossLvl || 'normal' };
+  series = { mode: menu.mode, total: menu.mode === 'solo' ? menu.duel : menu.games, played: 0, results: [], names: [(menu.nick || '').trim() || 'Ty', ...['Borys', 'Ida', 'Rafał'].filter(x => x !== (menu.nick || '').trim())].slice(0, n), done: false, bots: menu.bots, diff: menu.diff, chal: !!menu.chal, boss: menu.boss || 'random', bossLvl: menu.bossLvl || 'normal' };
   startGame();
 }
-function startGame() { series.usedRoles = series.usedRoles || []; S = newGame({ mode: series.mode, bots: series.bots, cienMax: series.diff, names: series.names, usedRoles: series.usedRoles, challenge: series.mode === 'riv' && series.chal, boss: series.boss && series.boss !== 'random' ? series.boss : null, bossLevel: series.bossLvl || 'normal' }); series.usedRoles.push(...S.players.map(p => p.rk)); if (series.usedRoles.length > Object.keys(ROLES).length - S.n) series.usedRoles = S.players.map(p => p.rk); sel = []; focus = null; clearMode = false; hint = ''; overlay = null; render(); runBots(); }
+function startGame() { if (series.mode === 'solo' && !(series.diff <= 3)) series.diff = 1.5; series.usedRoles = series.usedRoles || []; S = newGame({ mode: series.mode, bots: series.bots, cienMax: series.diff, names: series.names, usedRoles: series.usedRoles, challenge: series.mode === 'riv' && series.chal, boss: series.boss && series.boss !== 'random' ? series.boss : null, bossLevel: series.bossLvl || 'normal' }); series.usedRoles.push(...S.players.map(p => p.rk)); if (series.usedRoles.length > Object.keys(ROLES).length - S.n) series.usedRoles = S.players.map(p => p.rk); sel = []; focus = null; clearMode = false; hint = ''; overlay = null; render(); runBots(); }
+const isDuel = () => series && series.mode === 'solo';
+function duelScore() { const me = series.results.filter(g => g.winners.includes(0)).length; return { me, cien: series.results.length - me }; }
+function seriesOver() { if (isDuel()) { const d = duelScore(); return d.me >= series.total || d.cien >= series.total; } return series.played >= series.total; }
+const TRAIN = { first: ['Pierwsza wygrana', 'wygraj partię z Cieniem'], fast: ['Błyskawica', 'wygraj partię w 15 turach albo szybciej'], d2: ['Pojedynek do 2', 'wygraj pojedynek do 2'], d3: ['Pojedynek do 3', 'wygraj pojedynek do 3'], d4: ['Pojedynek do 4', 'wygraj pojedynek do 4'], d5: ['Pojedynek do 5', 'wygraj pojedynek do 5'], clean: ['Bez straty', 'wygraj pojedynek do 3 lub więcej, nie przegrywając partii'], hard: ['Trudny Cień', 'wygraj pojedynek na trudnym'], streak: ['Seria', 'wygraj 3 pojedynki z rzędu'] };
 function recordGame() {
   if (!S.over || S.recorded) return;
   S.recorded = true;
   const R = S.result;
-  series.results.push({ pts: R.pts, winners: S.mode !== 'riv' ? (R.win ? [0] : []) : R.winners, full: S.players.map(p => need(p.m, p.got) === 0) });
+  series.results.push({ turns: S.turn + 1, pts: R.pts, winners: S.mode !== 'riv' ? (R.win ? [0] : []) : R.winners, full: S.players.map(p => need(p.m, p.got) === 0) });
   series.played++;
   awardBadges();
 }
 function awardBadges() {
   const bd = Object.assign({ roles: {}, coll: {}, trophy: {}, boss: {}, chal: 0 }, LS.get('lowcy-badges', {}));
+  bd.train = bd.train || {}; bd.duel = bd.duel || {};
   const fresh = [];
+  const tr = k => { if (!bd.train[k]) fresh.push(`🥉 Sprawność: ${TRAIN[k][0]}`); bd.train[k] = (bd.train[k] || 0) + 1; };
+  if (S.mode === 'solo') {
+    if (S.result.win) { tr('first'); if (S.turn + 1 <= 15) tr('fast'); }
+    if (seriesOver() && series.total > 1) {
+      const d = duelScore(), won = d.me > d.cien;
+      bd.duel.n = (bd.duel.n || 0) + 1; bd.duel[won ? 'me' : 'cien'] = (bd.duel[won ? 'me' : 'cien'] || 0) + 1;
+      bd.duel.streak = won ? (bd.duel.streak || 0) + 1 : 0;
+      if (won) { tr('d' + series.total); if (series.total >= 3 && d.cien === 0) tr('clean'); if (series.diff === 2) tr('hard'); if (bd.duel.streak === 3) tr('streak'); }
+    }
+    LS.set('lowcy-badges', bd); S.fresh = fresh; return;
+  }
   for (const e of S.events) {
     if (e.k !== 'boss' && e.p !== 0) continue;
     if (e.k === 'role') { if (!bd.roles[e.r]) fresh.push(`🎖️ Odznaka roli: ${e.r}`); bd.roles[e.r] = (bd.roles[e.r] || 0) + 1; }
@@ -738,13 +761,14 @@ function awardBadges() {
   LS.set('lowcy-badges', bd); S.fresh = fresh;
 }
 function badgesHTML() {
-  const bd = Object.assign({ roles: {}, coll: {}, trophy: {}, boss: {}, chal: 0 }, LS.get('lowcy-badges', {}));
+  const bd = Object.assign({ roles: {}, coll: {}, trophy: {}, boss: {}, train: {}, duel: {}, chal: 0 }, LS.get('lowcy-badges', {}));
   const names = [...new Set(Object.keys(ROLES).map(roleName))];
   const it = (ok, icon, name, desc) => `<div class="${ok ? '' : 'lock'}"><span class="bi">${ok ? icon : '🔒'}</span><span><b>${esc(name)}</b><small>${desc}</small></span></div>`;
   const got = names.filter(n => bd.roles[n]).length + Object.keys(COLL).filter(k => bd.coll[k]).length + Object.keys(B).filter(b => bd.trophy[b]).length;
   return `<div class="overlay"><div class="panel"><h2>Odznaki i trofea</h2><p>Zdobyte: <b>${got}</b> z ${names.length + Object.keys(COLL).length + Object.keys(B).length}${bd.chal ? ` · 🎯 wygrane wyzwania: ${bd.chal}` : ''}</p>
   <h3>Odznaki ról</h3><p class="sub">Wykonaj pełną misję danej roli.</p><div class="badges">${names.map(n => it(bd.roles[n], '🎖️', n, bd.roles[n] ? `zdobyta ${bd.roles[n]}×` : 'pełna misja')).join('')}</div>
   <h3>Odznaki łowów</h3><p class="sub">Zdobądź tyle w jednej partii.</p><div class="badges">${Object.entries(COLL).map(([k, c]) => it(bd.coll[k], '🎖️', c.n, c.d + (bd.coll[k] ? ` · ${bd.coll[k]}×` : ''))).join('')}</div>
+  <h3>Sprawności treningowe</h3><p class="sub">Za grę z Cieniem.${bd.duel && bd.duel.n ? ` Pojedynki: ${bd.duel.n} · wygrane: ${bd.duel.me || 0} · Cień: ${bd.duel.cien || 0}.` : ''}</p><div class="badges">${Object.entries(TRAIN).map(([k, [n, d]]) => it(bd.train && bd.train[k], '🥉', n, d + (bd.train && bd.train[k] ? ` · ${bd.train[k]}×` : ''))).join('')}</div>
   <h3>Trofea Bestii</h3><p class="sub">Pokonaj Bestię samodzielnie. Korony za wygraną Walkę z Bestią na każdym poziomie trudności.</p><div class="badges">${Object.entries(B).map(([k, b]) => it(bd.trophy[k], b.i, b.n, (bd.trophy[k] ? `pokonana sama ${bd.trophy[k]}×` : 'pokonaj ją sam') + crowns(bd, k))).join('')}</div>
   <button class="big" id="close">Zamknij</button></div></div>`;
 }
@@ -753,7 +777,7 @@ function crowns(bd, k) { const has = l => bd.boss[k + ':' + l] || (l === 'normal
 function finishSeries() {
   series.done = true;
   const h = LS.get('lowcy-history', []), d = new Date();
-  h.push({ date: d.toLocaleDateString('pl-PL') + ' ' + d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }), mode: series.mode, n: series.names.length, games: series.total, rows: standings() });
+  h.push({ date: d.toLocaleDateString('pl-PL') + ' ' + d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }), mode: series.mode, n: series.names.length, games: series.total, rows: standings(), duel: isDuel() ? (() => { const d = duelScore(); return `Ty ${d.me} : ${d.cien} Cień`; })() : undefined });
   LS.set('lowcy-history', h.slice(-30));
 }
 function after() { if (S && S.over) recordGame(); }
@@ -770,6 +794,7 @@ app.addEventListener('click', e => {
   if (d.bots) { menu.bots = +d.bots; return render(); }
   if (d.diff) { menu.diff = +d.diff; return render(); }
   if (d.games) { menu.games = +d.games; return render(); }
+  if (d.duel) { menu.duel = +d.duel; return render(); }
   if (d.chal) { menu.chal = d.chal === '1'; return render(); }
   if (d.boss) { menu.boss = d.boss; return render(); }
   if (d.lvl) { menu.bossLvl = d.lvl; return render(); }
@@ -782,7 +807,7 @@ app.addEventListener('click', e => {
   if (b.id === 'clearHist') { LS.set('lowcy-history', []); return render(); }
   if (b.id === 'close') { overlay = null; return render(); }
   if (b.id === 'info') { overlay = focus ? 'detail' : 'loot'; render(); return; }
-  if (b.id === 'next') { if (series.played >= series.total) { finishSeries(); return render(); } return startGame(); }
+  if (b.id === 'next') { if (seriesOver()) { finishSeries(); return render(); } return startGame(); }
   if (b.id === 'okNotice') { S.notice.shift(); render(); return runBots(); }
   if (!S || S.over) return;
   const myTurn = S.turn % S.n === 0 && !(S.notice && S.notice.length);
