@@ -134,6 +134,7 @@ h1,h2,h3,.sc{font-family:'Alegreya SC',Georgia,serif;font-weight:800;margin:0}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes popIn{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
 @keyframes cardIn{0%{opacity:0;transform:rotateY(80deg) scale(.9)}100%{opacity:1;transform:none}}
+.panel.intro{background:linear-gradient(#f3e6c4,#e6d3a3);color:#3a2a14;border-color:#8a6a2a;font-family:Georgia,'Times New Roman',serif;text-align:center}.panel.intro h2,.panel.intro h3{color:#5a2e0e;margin:4px 0}.panel.intro .ornament{color:#8a6a2a;letter-spacing:6px;margin:4px 0}.panel.intro .lore{font-style:italic;line-height:1.45;margin:6px 0}.panel.intro .task,.panel.intro .howto{text-align:left;background:#fff7e0aa;border-left:3px solid #8a6a2a;padding:6px 10px;border-radius:6px;margin:8px 0}.panel.intro .sub{color:#6b4e22;margin:0}.panel.intro .big{margin-top:8px}
 .overlay{animation:fadeIn .45s ease-out both}.overlay .panel{animation:popIn .55s cubic-bezier(.2,.8,.2,1) both}
 .card.new{animation:cardIn .6s ease-out both}.overlay.still,.overlay.still .panel{animation:none}
 .loot>div{display:flex;justify-content:space-between;align-items:center;gap:8px}.loot small{opacity:.75}
@@ -707,6 +708,7 @@ function render() {
   if (overlay === 'badges') html += badgesHTML();
   if (overlay === 'detail' && S && focus) html += detailHTML();
   if (overlay === 'loot' && S) html += lootHTML();
+  if (overlay === 'intro' && S) html += introHTML();
   const ok = S && S.notice && S.notice.length && !S.over ? 'n' + S.notice.length + S.notice[0].h : (overlay || '') + (S && S.over ? 'over' + (series && series.played) : '');
   if (ok === lastOk) html = html.split('<div class="overlay">').join('<div class="overlay still">');
   lastOk = ok;
@@ -722,11 +724,85 @@ function newSeries() {
   series = { mode: menu.mode, total: menu.mode === 'solo' ? menu.duel : menu.games, played: 0, results: [], names: [(menu.nick || '').trim() || 'Ty', ...['Borys', 'Ida', 'Rafał'].filter(x => x !== (menu.nick || '').trim())].slice(0, n), done: false, bots: menu.bots, diff: menu.diff, chal: !!menu.chal, boss: menu.boss || 'random', bossLvl: menu.bossLvl || 'normal' };
   startGame();
 }
-function startGame() { if (series.mode === 'solo' && !(series.diff <= 3)) series.diff = 1.5; series.usedRoles = series.usedRoles || []; S = newGame({ mode: series.mode, bots: series.bots, cienMax: series.diff, names: series.names, usedRoles: series.usedRoles, challenge: series.mode === 'riv' && series.chal, boss: series.boss && series.boss !== 'random' ? series.boss : null, bossLevel: series.bossLvl || 'normal' }); series.usedRoles.push(...S.players.map(p => p.rk)); if (series.usedRoles.length > Object.keys(ROLES).length - S.n) series.usedRoles = S.players.map(p => p.rk); sel = []; focus = null; clearMode = false; hint = ''; overlay = null; render(); runBots(); }
+function startGame() { if (series.mode === 'solo' && !(series.diff <= 3)) series.diff = 1.5; series.usedRoles = series.usedRoles || []; S = newGame({ mode: series.mode, bots: series.bots, cienMax: series.diff, names: series.names, usedRoles: series.usedRoles, challenge: series.mode === 'riv' && series.chal, boss: series.boss && series.boss !== 'random' ? series.boss : null, bossLevel: series.bossLvl || 'normal' }); series.usedRoles.push(...S.players.map(p => p.rk)); if (series.usedRoles.length > Object.keys(ROLES).length - S.n) series.usedRoles = S.players.map(p => p.rk); sel = []; focus = null; clearMode = false; hint = ''; overlay = 'intro'; render(); runBots(); }
 const isDuel = () => series && series.mode === 'solo';
 function duelScore() { const me = series.results.filter(g => g.winners.includes(0)).length; return { me, cien: series.results.length - me }; }
 function seriesOver() { if (isDuel()) { const d = duelScore(); return d.me >= series.total || d.cien >= series.total; } return series.played >= series.total; }
 const TRAIN = { first: ['Pierwsza wygrana', 'wygraj partię z Cieniem'], fast: ['Błyskawica', 'wygraj partię w 15 turach albo szybciej'], d2: ['Pojedynek do 2', 'wygraj pojedynek do 2'], d3: ['Pojedynek do 3', 'wygraj pojedynek do 3'], d4: ['Pojedynek do 4', 'wygraj pojedynek do 4'], d5: ['Pojedynek do 5', 'wygraj pojedynek do 5'], clean: ['Bez straty', 'wygraj pojedynek do 3 lub więcej, nie przegrywając partii'], hard: ['Trudny Cień', 'wygraj pojedynek na trudnym'], streak: ['Seria', 'wygraj 3 pojedynki z rzędu'] };
+
+// ---- karta wstępu ----
+const MODE_TXT = {
+  riv: ['Turniej łowców', 'Rogi grają na rozpoczęcie łowów. Wszyscy wyruszają z tej samej bramy, ale do sali biesiadnej wróci w chwale tylko jeden. Bądź szybszy, sprytniejszy i odważniejszy od pozostałych.', 'Zdobądź najwięcej punktów. Gdy ktoś wykona misję, dogrywacie rundę do końca. Bestie możecie pokonywać razem albo w pojedynkę.'],
+  solo: ['Sam na sam z Cieniem', 'Gdy zapada zmrok, za tobą idzie Cień: twoje odbicie z ciemności, które zna twoją misję co do joty. Nie zmęczy się i nie zawaha. Pokonać go może tylko ten, kto działa szybciej niż on.', 'Wykonaj misję, zanim zrobi to Cień. W pojedynku wygrywa ten, kto pierwszy zdobędzie wybraną liczbę wygranych partii.'],
+  boss: ['Pokonaj Bestię', 'Kroniki mówią o Bestii, która od pokoleń nęka te ziemie. Nikt nie wie, kiedy wyjdzie z mroku, ale jej sługi już krążą po okolicy. Przygotuj się, bo kiedy nadejdzie, będziesz mieć tylko chwilę.', 'Odbierz Bestii całe życie, zanim ona odbierze twoje. Zbieraj zioła na leczenie i skarby na broń, a jej sług pokonuj, zanim zaczną cię ranić.']
+};
+const ROLE_TXT = {
+  'Łowca wilków': 'Od trzech zim wilki schodzą z gór i porywają owce z zagród. Starszyzna wioski dała ci srebrny róg i jedno zadanie.',
+  'Pogromca orków': 'Orkowie spalili młyn nad rzeką i zapowiedzieli, że wrócą. Karczmarz obiecał beczkę miodu temu, kto przegoni ich za przełęcz.',
+  'Pogromca trolli': 'Pod starym mostem zamieszkał troll, który żąda myta w kościach. Kupcy złożyli się na nagrodę dla śmiałka, który oczyści trakt.',
+  'Strażnik': 'Na cmentarzu za kaplicą nocami coś się porusza. Jako strażnik grodu musisz dopilnować, by umarli zostali tam, gdzie ich pochowano.',
+  'Egzorcysta': 'W opuszczonym klasztorze słychać jęki, a świece gasną same. Zakon przysłał cię z księgą zaklęć, byś odesłał dusze tam, skąd przyszły.',
+  'Treser': 'Książę marzy o menażerii, jakiej nie widział żaden dwór. Płaci w złocie, ale tylko za zwierzęta przywiezione żywe.',
+  'Zielarka': 'W wiosce szerzy się gorączka, a twoje zapasy się kończą. Lecznicze zioła rosną tylko w głębi lasu, tam, gdzie nikt nie chodzi sam.',
+  'Górnik': 'Stara sztolnia w Szarych Górach wciąż kryje żyły kamieni szlachetnych. Ktoś jednak musi zejść tam pierwszy i wrócić z łupem.',
+  'Alchemik': 'Do eliksiru wiecznej młodości brakuje ci tylko kilku składników. Są rzadkie, a strzegą ich stwory, z którymi lepiej nie rozmawiać.',
+  'Kupiec': 'Wozy są puste, a jarmark w stolicy zaczyna się za tydzień. Kto przywiezie najwięcej towaru, ten dostanie najlepsze miejsce na rynku.',
+  'Łowca goblinów': 'Gobliny wykradają z piwnic wszystko, co błyszczy, i znikają w norach. Burmistrz płaci za każde ucho, a ty znasz te nory lepiej niż ktokolwiek.',
+  'Myśliwy': 'Na dworze szykuje się wielka uczta i łowczy królewski szuka kogoś, kto zdobędzie zwierzynę oraz przyprawy. Taka szansa nie zdarza się dwa razy.',
+  'Najemnik': 'Twój miecz służy temu, kto płaci, a tym razem płaci dobrze. Zleceniodawca chce dowodu, że poradzisz sobie z każdym przeciwnikiem.',
+  'Skarbnik': 'Skarbiec hrabiego świeci pustkami po długiej wojnie. Masz odnaleźć złoto i wrócić z nim cało przez ziemie pełne niebezpieczeństw.',
+  'Kłusownik': 'W królewskiej puszczy nie wolno polować, ale za żywe zwierzęta i leśne skarby kupcy z południa płacą fortunę. Byle nie dać się złapać.',
+  'Wędrowiec': 'Idziesz tam, gdzie kończą się mapy. Po drodze trafisz na trolla i na duchy, ale też na rzeczy, za które warto zaryzykować.',
+  'Grabarz': 'Ktoś rozkopuje groby na wzgórzu, a zmarli nie chcą leżeć spokojnie. Jako grabarz wiesz, że trzeba ich ułożyć do snu raz na zawsze.',
+  'Łowca nagród': 'Na tablicy przy bramie wisi list gończy z rysunkami potworów i sumami pod nimi. Im groźniejszy stwór, tym wyższa cena.'
+};
+const BEAST_TXT = {
+  wilkolak: 'Gdy księżyc jest w pełni, z lasu dobiega wycie, od którego mrozi się krew. Jego sierść lśni srebrem, a wilki idą za nim jak za królem.',
+  duch: 'W ruinach zamku krąży cień dawnego pana tych ziem. Żelazo przenika przez niego jak przez mgłę i tylko magia może go zranić.',
+  wiedzma: 'Na bagnach, gdzie mgła nie opada nawet w południe, mieszka wiedźma. Zbiera każde zioło w okolicy i warzy z nich klątwy.',
+  krol: 'W głębi gór siedzi na tronie z ukradzionych koron. Jego zgraja goblinów i orków co noc wyrusza po nowe łupy.',
+  lowca: 'Dawny łowca, który zaprzedał duszę za celne oko. Teraz to on poluje, a trolle noszą za nim jego trofea.',
+  golem: 'Ktoś ożywił go w zapomnianej kopalni złota, a potem zginął. Golem wciąż strzeże skarbu i miażdży każdego, kto się zbliży.',
+  pajak: 'Las na północy zarasta pajęczyna, w której wiszą kokony wielkości człowieka. Królowa czeka w samym środku sieci.',
+  smoczyca: 'Śpi na górze złota i diamentów, a jej oddech topi kamień. Kiedy się budzi, niebo nad doliną robi się czerwone.'
+};
+// formy: [1 (biernik), 2–4, 5+]
+const FORMS = {
+  goblin: ['Goblina', 'Gobliny', 'Goblinów'], wilk: ['Wilka', 'Wilki', 'Wilków'], ork: ['Orka', 'Orki', 'Orków'], troll: ['Trolla', 'Trolle', 'Trolli'],
+  szkielet: ['Szkieleta', 'Szkielety', 'Szkieletów'], upior: ['Upiora', 'Upiory', 'Upiorów'],
+  cielesne: ['potwora cielesnego', 'dowolne potwory cielesne', 'dowolnych potworów cielesnych'], nieumarle: ['nieumarłego potwora', 'nieumarłe potwory', 'nieumarłych potworów'],
+  any: ['dowolnego potwora', 'dowolne potwory', 'dowolnych potworów'], zywy: ['żywego potwora', 'żywe potwory', 'żywych potworów'],
+  ziola: ['Zioła', 'Zioła', 'Ziół'], diament: ['Diament', 'Diamenty', 'Diamentów'], zloto: ['Złoto', 'Złota', 'Złota'], zasoby: ['zasób', 'dowolne zasoby', 'dowolnych zasobów']
+};
+const CATS = new Set(['cielesne', 'nieumarle', 'any', 'zywy', 'zasoby']);
+const plf = (n, k) => { const f = FORMS[k] || [k, k, k]; if (n === 1) return CATS.has(k) ? '1 ' + f[0] : f[0]; const d = n % 10, t = n % 100; return n + ' ' + (d >= 2 && d <= 4 && (t < 12 || t > 14) ? f[1] : f[2]); };
+const andJoin = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' i ' + a[a.length - 1];
+function taskText(m) {
+  const mon = [], live = [], res = [];
+  for (const [k, n] of Object.entries(m)) (k === 'zywy' ? live : ['ziola', 'diament', 'zloto', 'zasoby'].includes(k) ? res : mon).push(plf(n, k));
+  const out = [];
+  if (mon.length) out.push('Pokonaj ' + andJoin(mon) + '.');
+  if (live.length) out.push('Złap Siecią ' + andJoin(live) + '.');
+  if (res.length) out.push('Zdobądź ' + andJoin(res) + '.');
+  return out.join(' ');
+}
+const INST = { siec: 'Siecią', luk: 'Łukiem', miecz: 'Mieczem', czar: 'Czarem', kilof: 'Kilofem', sierp: 'Sierpem' };
+function introHTML() {
+  const mt = MODE_TXT[S.mode], p = S.players[0];
+  let who, txt, task;
+  if (S.mode === 'boss') {
+    const b = B[S.boss], sv = servOf(S).map(k => FORMS[k] ? FORMS[k][1] : k);
+    who = b.i + ' ' + b.n; txt = BEAST_TXT[S.boss] || '';
+    task = `Odbierz Bestii ${S.bossMax} życia, uderzając ${andJoin(b.by.map(a => INST[a] || a)).replace(' i ', ' albo ')}. ${sv.length ? `Jej sługi to ${andJoin(sv)}.` : ''} Masz ${S.lifeMax} życia.`;
+  } else {
+    who = p.role; txt = ROLE_TXT[p.role] || ''; task = taskText(p.m);
+  }
+  const duel = S.mode === 'solo' && series.total > 1 ? (() => { const d = duelScore(); return `<p class="sub">Pojedynek do ${series.total} wygranych · stan ${d.me}:${d.cien}</p>`; })() : series.total > 1 && S.mode !== 'solo' ? `<p class="sub">Partia ${series.played + 1} z ${series.total}</p>` : '';
+  return `<div class="overlay"><div class="panel intro"><div class="ornament">✦ ❦ ✦</div><h2>${esc(mt[0])}</h2>${duel}<p class="lore">${esc(mt[1])}</p>
+  <div class="ornament">❧</div><h3>${esc(who)}</h3><p class="lore">${esc(txt)}</p>
+  <p class="task"><b>Twoje zadanie:</b> ${esc(task)}</p><p class="howto"><b>Jak wygrać:</b> ${esc(mt[2])}</p>
+  <button class="big" id="introGo">Na łowy!</button></div></div>`;
+}
 function recordGame() {
   if (!S.over || S.recorded) return;
   S.recorded = true;
@@ -798,6 +874,7 @@ app.addEventListener('click', e => {
   if (d.chal) { menu.chal = d.chal === '1'; return render(); }
   if (d.boss) { menu.boss = d.boss; return render(); }
   if (d.lvl) { menu.bossLvl = d.lvl; return render(); }
+  if (b.id === 'introGo') { overlay = null; render(); return runBots(); }
   if (b.id === 'badges') { overlay = 'badges'; return render(); }
   if (b.id === 'start' || b.id === 'again') { overlay = null; return newSeries(); }
   if (b.id === 'resume') { const r = LS.get('lowcy-series', null); if (r) { S = r.S; series = r.series; overlay = null; render(); runBots(); } return; }
